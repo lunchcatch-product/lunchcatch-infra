@@ -69,23 +69,6 @@ variable "vpc_cidr" {
 }
 
 /*
- * 관리자 템플릿 생성이 부르는 Bedrock 모델이다 (LLM 문서 2.1절).
- * 서버 역할의 호출 권한도 이 값으로 좁힌다. 모델을 바꾸면 이 값만 고친다.
- */
-variable "bedrock_model_id" {
-  description = "Bedrock 모델 ID 또는 추론 프로필 ID"
-  type        = string
-  default     = "jp.anthropic.claude-sonnet-4-6"
-}
-
-# 도쿄의 jp 추론 프로필로 부른다. 요청이 일본(도쿄, 오사카) 안에서만 돈다 (LLM 문서 2.1절). 인프라 리전과 따로 둔다.
-variable "bedrock_region" {
-  description = "Bedrock 을 부르는 리전"
-  type        = string
-  default     = "ap-northeast-1"
-}
-
-/*
  * 개발 이미지 저장소다. 버킷과 CDN 은 bootstrap/dev_media.tf 가 갖는다 (서버를 내려도 이미지가 남는다).
  * 여기서는 앱에 넘길 값과 서버 권한만 정한다.
  */

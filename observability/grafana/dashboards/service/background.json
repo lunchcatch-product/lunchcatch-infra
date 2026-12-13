@@ -326,18 +326,6 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "CAMPAIGN_TEMPLATE_VERSION_PURGE"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "템플릿 정리 (CAMPAIGN_TEMPLATE_VERSION_PURGE)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "EVENT_LOG_RETENTION"
             },
             "properties": [
