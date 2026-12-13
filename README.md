@@ -43,7 +43,7 @@
 사용자 -> Route53 -> ALB -> API 서버 -> RDS, Valkey
 사용자 -> CloudFront -> S3                (이미지 조회)
 사용자 -> S3 presigned PUT                (이미지 업로드)
-API 서버 -> NAT Gateway -> Bedrock, Rekognition, 카카오, 토스
+API 서버 -> NAT Gateway -> Rekognition, 카카오, 토스
 ```
 
 **배포**
@@ -68,7 +68,7 @@ CloudWatch 알람, RDS 이벤트 -> SNS -> 메일     모니터링 인스턴스�
 
 | 나는 | 먼저 볼 곳 |
 |---|---|
-| 팀원. 개발 서버에 붙거나 로컬에서 Bedrock 을 쓰거나 부하 시험을 한다 | [`docs/wiki/`](docs/wiki/) (GitHub 위키와 같다) |
+| 팀원. 개발 서버에 붙거나 부하 시험을 한다 | [`docs/wiki/`](docs/wiki/) (GitHub 위키와 같다) |
 | 인프라를 올리고 내리고 껐다 켠다 | [`docs/deploy/README.md`](docs/deploy/README.md) |
 | 운영에 장애가 났다 | 같은 문서의 "장애가 나면 되돌린다". 롤백과 같은 버전 재배포를 가른다 |
 | 왜 이렇게 정했는지 본다 | [`docs/system-design/`](docs/system-design/) |
@@ -155,7 +155,7 @@ terraform -chdir=envs/prod init -backend=false && terraform -chdir=envs/prod val
 |---|---|
 | [`docs/architecture/`](docs/architecture/) | 운영과 개발 AWS 아키텍처 그림과 draw.io 원본 |
 | [`docs/deploy/`](docs/deploy/) | 올리기, 배포, 롤백, 껐다 켜기, 지우기, 기본 세계 복원 절차 |
-| [`docs/system-design/`](docs/system-design/) | 설계 결정과 근거. 장애 대응, 오토스케일링, 배치, 백업, 알람, 개발 서버, Bedrock |
+| [`docs/system-design/`](docs/system-design/) | 설계 결정과 근거. 장애 대응, 오토스케일링, 배치, 백업, 알람, 개발 서버 |
 | [`docs/infra-review/`](docs/infra-review/) | 코드, 운영, 배포 직전 점검 기준과 보류한 결정 |
 | [`docs/verification/`](docs/verification/) | 검증 기준 |
 | [`docs/workflow/`](docs/workflow/) | 이슈 등록부터 PR, 게이트, 리뷰, 병합, 적용까지의 작업 흐름 |

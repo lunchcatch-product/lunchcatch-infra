@@ -363,29 +363,6 @@ variable "kakao_redirect_uri" {
 }
 
 /*
- * 관리자 템플릿 생성이 부르는 Bedrock 모델이다 (LLM 문서 2.1절).
- * 서버 역할의 호출 권한도 이 값으로 좁힌다. 모델을 바꾸면 이 값만 고친다.
- */
-variable "bedrock_model_id" {
-  description = "Bedrock 모델 ID 또는 추론 프로필 ID"
-  type        = string
-  nullable    = false
-  default     = "jp.anthropic.claude-sonnet-4-6"
-}
-
-/*
- * 도쿄의 jp 추론 프로필로 부른다.
- * 요청이 일본(도쿄, 오사카) 안에서만 돈다 (LLM 문서 2.1절).
- * 인프라 리전과 따로 둔다.
- */
-variable "bedrock_region" {
-  description = "Bedrock 을 부르는 리전"
-  type        = string
-  nullable    = false
-  default     = "ap-northeast-1"
-}
-
-/*
  * 앱 이미지를 받을 저장소다. 비우면 이 계정의 ECR(var.project)을 쓴다. 운영은 비운다.
  *
  * 팀원 계정의 부하 시험 환경(scripts/member-env.sh, #52)은 lc-backend 의 GHCR 공개 패키지를 가리킨다.

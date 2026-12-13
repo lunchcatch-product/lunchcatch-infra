@@ -28,9 +28,6 @@ data "aws_route53_zone" "main" {
 locals {
   ssm_prefix = "/${var.project}"
   name       = "${var.project}-dev"
-
-  # 추론 프로필 앞의 지역 접두어를 뗀 모델 ID 다. 프로필이 가리키는 모델 ARN 에 쓴다
-  bedrock_base_model = replace(var.bedrock_model_id, "/^(global|apac|us|eu|jp|au|ca)\\./", "")
 }
 
 /*
@@ -188,23 +185,6 @@ data "aws_iam_policy_document" "dev" {
     }
   }
 
-  # 관리자 템플릿 생성의 LLM 이다. 운영과 같이 추론 프로필과 그것이 가리키는 모델만 연다 (LLM 문서 4.1절)
-  statement {
-    sid     = "InvokeTemplateModel"
-    effect  = "Allow"
-    actions = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
-    resources = concat(
-      # 추론 프로필(global., apac. 등)로 부를 때만 프로필 ARN 이 필요하다
-      local.bedrock_base_model == var.bedrock_model_id ? [] : [
-        "arn:aws:bedrock:${var.bedrock_region}:${data.aws_caller_identity.current.account_id}:inference-profile/${var.bedrock_model_id}",
-      ],
-      [
-        "arn:aws:bedrock:::foundation-model/${local.bedrock_base_model}",
-        "arn:aws:bedrock:*::foundation-model/${local.bedrock_base_model}",
-      ],
-    )
-  }
-
   # presigned URL 발급과 이미지 삭제에 쓴다. 운영과 같이 버킷 나열은 주지 않는다
   statement {
     sid       = "MediaObjects"
@@ -315,10 +295,8 @@ locals {
     image               = data.aws_ecr_repository.dev.repository_url
     frontend_origins    = join(",", var.frontend_origins)
     kakao_callback_host = trimprefix(var.frontend_origins[0], "https://")
-    bedrock_model_id    = var.bedrock_model_id
     region              = var.region
     log_group           = aws_cloudwatch_log_group.app.name
-    bedrock_region      = var.bedrock_region
     media_bucket        = var.media_bucket
     cdn_base_url        = var.cdn_base_url
     grafana_host        = var.grafana_host

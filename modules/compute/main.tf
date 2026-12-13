@@ -128,8 +128,6 @@ locals {
     cors_origins       = join(",", var.frontend_origins)
     cookie_secure      = var.domain_enabled ? "true" : "false"
     kakao_redirect_uri = var.kakao_redirect_uri
-    bedrock_model_id   = var.bedrock_model_id
-    bedrock_region     = var.bedrock_region
     media_bucket       = var.media_bucket
     region             = var.region
   }
