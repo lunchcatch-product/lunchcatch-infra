@@ -325,7 +325,6 @@ resource "aws_autoscaling_group" "app" {
     aws_ssm_parameter.cache_endpoint,
     aws_ssm_parameter.cdn_domain,
     aws_ssm_parameter.batch_scheduler_enabled,
-    aws_ssm_parameter.poster_generation_enabled,
     aws_ssm_parameter.loki_endpoint,
   ]
 }

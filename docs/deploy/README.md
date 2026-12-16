@@ -127,27 +127,43 @@ Codex 비용이 치솟거나 생성이 장애이거나 모델이 이상한 결�
 sudo docker exec lunchcatch printenv POSTER_GENERATION_ENABLED
 ```
 
-SSM 값을 바꾼 뒤에는 API 서버를 **한 대씩** 다시 띄운다. 한 대의 재시작 명령이 끝나도 앱이 요청을 받을 준비가 됐다는 뜻은 아니므로, 그 서버가 ALB 에서 `healthy` 가 된 것을 보고 다음 서버로 간다.
+**배포가 진행 중일 때는 돌리지 않는다.** 배포는 `current-sha` 를 먼저 새 SHA 로 바꾸고 스모크 검사를 마친 뒤에야 옛 서버를 내린다. 그 사이에 아래 절차를 돌리면 `refresh-env` 가 새 SHA 를 요청을 받던 옛 서버의 `.env` 에 쓰고, 재시작이 그 이미지로 서버를 띄운다. 배포가 끝나기를 기다렸다가 돌린다. 아래 반복문은 서버마다 `current-sha` 와 실행 중인 이미지 태그가 같은지 먼저 보고 다르면 그 서버에서 멈춘다.
+
+SSM 값을 바꾼 뒤에는 API 서버를 **한 대씩** 다시 띄운다. 재시작 명령이 끝났다는 것도, ALB 의 옛 `healthy` 기록도 앱이 요청을 받을 준비가 됐다는 뜻이 아니다. 그래서 각 서버가 재시작 뒤 `http://localhost:8081/actuator/health/liveness` 에 200 을 줄 때까지 명령 안에서 기다리고, 그 뒤 ALB 에서 `healthy` 인 것을 보고 다음 서버로 간다. ALB 가 재시작 직후 상태를 바꾸는 시점은 이 문서가 확인하지 못해 그 시점에 기대지 않는다.
 
 ```bash
 aws ssm put-parameter --name /lunchcatch/poster-generation-enabled --value false --overwrite
 tg_arn=$(aws elbv2 describe-target-groups --names lunchcatch-app --query 'TargetGroups[0].TargetGroupArn' --output text)
+sha=$(aws ssm get-parameter --name /lunchcatch/current-sha --query 'Parameter.Value' --output text)
+cat > /tmp/poster-switch-params.json <<EOF
+{"commands":[
+ "set -e",
+ "[ \$(docker exec lunchcatch printenv APP_VERSION) = $sha ] || { echo 'current-sha 와 실행 중인 이미지가 다르다. 배포 중이다' >&2; exit 1; }",
+ "/usr/local/bin/lunchcatch-refresh-env",
+ "systemctl restart lunchcatch.service",
+ "sleep 10",
+ "for i in \$(seq 60); do curl -sf http://localhost:8081/actuator/health/liveness > /dev/null && exit 0; sleep 5; done; exit 1"
+]}
+EOF
 for id in $(aws ec2 describe-instances --filters "Name=tag:Role,Values=app" "Name=instance-state-name,Values=running" \
   --query 'Reservations[].Instances[].InstanceId' --output text); do
   cmd=$(aws ssm send-command --instance-ids "$id" --document-name AWS-RunShellScript \
-    --parameters 'commands=["set -e","/usr/local/bin/lunchcatch-refresh-env","systemctl restart lunchcatch.service"]' \
-    --query 'Command.CommandId' --output text)
-  aws ssm wait command-executed --command-id "$cmd" --instance-id "$id"
+    --parameters file:///tmp/poster-switch-params.json --query 'Command.CommandId' --output text)
+  aws ssm wait command-executed --command-id "$cmd" --instance-id "$id" || break
   until [ "$(aws elbv2 describe-target-health --target-group-arn "$tg_arn" --targets Id="$id" \
     --query 'TargetHealthDescriptions[0].TargetHealth.State' --output text)" = healthy ]; do sleep 10; done
 done
 ```
 
-대상 서버는 목록을 뽑은 시점에 실행 중이던 서버다. 그 뒤에 뜬 서버와 명령이 실패한 서버는 위 `printenv` 로 값을 확인한다. 한 서버가 `healthy` 로 돌아오지 않으면 이 반복문은 끝나지 않으므로 중단하고 그 서버를 먼저 살핀다. 중단했다면 어느 서버까지 바뀌었는지 `printenv` 로 보고 남은 서버를 같은 방식으로 돌린다.
+실행 중인 이미지는 컨테이너의 `APP_VERSION`(이미지 태그와 같은 커밋 해시)으로 본다. 명령이 한 서버에서 실패하면 반복문이 거기서 멈춘다. 대상 서버는 목록을 뽑은 시점에 실행 중이던 서버다. 그 뒤에 뜬 서버는 위 `printenv` 로 값을 확인한다. 한 서버가 `healthy` 로 돌아오지 않으면 반복문이 끝나지 않으므로 중단하고 그 서버를 먼저 살핀다. 중단했다면 어느 서버까지 바뀌었는지 `printenv` 로 보고 남은 서버를 같은 방식으로 돌린다.
 
 개발 서버는 값이 `/lunchcatch/dev/poster-generation-enabled` 이고, 같은 값을 쓴 뒤 서버에서 `sudo /usr/local/bin/lunchcatch-dev-refresh` 를 돌린다. 이 값은 Terraform 이 만들지 않는다. 파라미터가 없으면 켜진 채 뜨고, 조회가 다른 까닭으로 실패하면 갱신이 멈춘다. 블루/그린 롤백으로 대기 중이던 옛 컨테이너를 되살리면 그 컨테이너는 만들어질 때의 값을 그대로 갖는다. 끈 채로 롤백했다면 롤백 뒤에 `printenv` 로 값을 확인하고, 다르면 `lunchcatch-dev-refresh` 를 다시 돌린다.
 
+개발 서버는 이미지가 그대로이고 스위치만 바뀌면 갱신이 대기 슬롯 전환이 아니라 활성 슬롯의 제자리 재생성이 된다. 그 사이 짧게 요청이 끊길 수 있다. 개발 서버 전용이라 그대로 두고, 꼭 끊김 없이 바꿔야 하면 새 SHA 를 배포하는 쪽에 맡긴다.
+
 되살릴 때는 값을 `true` 로 두고 같은 순서로 돌린다.
+
+**파라미터가 없으면 켜진 채 뜬다.** 운영 `refresh-env` 도 파라미터가 없을 때만 `true` 로 두고 기다리지 않는다. 그래서 파라미터가 없다는 까닭으로 API 서버의 기동이 막히지 않는다. 대신 인프라를 되돌려 파라미터가 먼저 사라지면 꺼 둔 값도 사라져, 그 뒤에 뜨는 서버는 켜진 채 뜬다. 되돌린 뒤에는 값을 다시 확인한다. 조회가 다른 까닭으로 실패하면 기동이 멈춘다.
 
 **API 서버만 다시 띄운다.** 배치 서버는 이 값을 읽지도 받지도 않는다. 앱이 값을 뜰 때 한 번 읽으므로 다시 띄우지 않으면 바뀌지 않는다.
 

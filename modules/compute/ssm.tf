@@ -106,7 +106,8 @@ resource "aws_ssm_parameter" "batch_scheduler_enabled" {
  * 문구, 사진 개수, 사진 키 범위만 검사하고 S3 확인과 모델 호출 없이 FAILED(POSTER-032)로 접수한다.
  * 이미 도는 요청은 그대로 끝나고, 값은 앱이 뜰 때 읽으므로 바꾸려면 API 서버를 다시 띄워야 한다.
  * 배치 스케줄러 스위치와 같은 이유로 값을 여기 두고 refresh-env 가 읽는다. 운영자가 바꾸는 값이라
- * Terraform 은 되돌리지 않는다.
+ * Terraform 은 되돌리지 않는다. refresh-env 는 이 파라미터가 없으면 true 로 두므로, 인프라를 되돌려
+ * 파라미터가 먼저 사라져도 새 API 서버는 올라온다. 다만 꺼 둔 값도 함께 사라져 켜진 채 뜬다.
  */
 resource "aws_ssm_parameter" "poster_generation_enabled" {
   name        = "${local.ssm_prefix}/poster-generation-enabled"
