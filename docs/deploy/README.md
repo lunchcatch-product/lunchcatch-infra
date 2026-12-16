@@ -116,6 +116,30 @@ aws ssm send-command --instance-ids $ids --document-name AWS-RunShellScript \
 
 **끄는 동안 `BatchNotRun` 이 울린다.** 스케줄러가 안 돌면 성공 시각이 낡는다. 의도한 것이니 Alertmanager 에서 침묵을 건다.
 
+## 전단지 이미지 생성을 끈다
+
+Codex 비용이 치솟거나 생성이 장애이거나 모델이 이상한 결과를 낼 때, 사진을 만드는 호출만 멈춘다. 프로필은 그대로 두고 스위치만 내린다. 어느 상황에서 끄는지는 [경보 대응](../runbook/경보_대응.md#전단지-이미지-생성-스위치)이 갖는다.
+
+```bash
+aws ssm put-parameter --name /lunchcatch/poster-generation-enabled --value false --overwrite
+ids=$(aws ec2 describe-instances --filters "Name=tag:Role,Values=app" "Name=instance-state-name,Values=running" \
+  --query 'Reservations[].Instances[].InstanceId' --output text)
+aws ssm send-command --instance-ids $ids --document-name AWS-RunShellScript \
+  --parameters 'commands=["set -e","/usr/local/bin/lunchcatch-refresh-env","systemctl restart lunchcatch.service"]'
+```
+
+개발 서버는 값이 `/lunchcatch/dev/poster-generation-enabled` 이고, 같은 값을 쓴 뒤 서버에서 `sudo /usr/local/bin/lunchcatch-dev-refresh` 를 돌린다. 이 값은 Terraform 이 만들지 않아 없으면 켜진 채 뜬다. `false` 로 적었을 때만 꺼진다.
+
+되살릴 때는 값을 `true` 로 두고 같은 명령을 돌린다.
+
+**API 서버만 다시 띄운다.** 배치 컨테이너는 이 값을 받지 않는다. 앱이 값을 뜰 때 한 번 읽으므로, 다시 띄우지 않으면 바뀌지 않는다. 재시작 중에는 그 서버가 요청을 받지 못하니 한 대씩 돌려 서비스가 끊기지 않게 한다.
+
+**SSM 값을 고쳐야 한다.** 인스턴스의 `.env` 를 손으로 고치면 다음 배포의 `refresh-env` 가 SSM 값으로 덮어써 다시 켜진다. 새로 뜨는 인스턴스도 SSM 값을 읽으므로, ASG 가 교체한 서버도 꺼진 채로 뜬다.
+
+**점주에게 보이는 것.** 끄면 새 생성 요청이 `201` 로 접수되고 상태가 `FAILED`, 오류 코드가 `POSTER-032` 다. 거절된 요청도 행으로 남는다. 같은 `requestId` 는 다시 켠 뒤에도 `FAILED` 이므로 새 `requestId` 로 다시 요청해야 한다.
+
+**이미 도는 요청은 끝난다.** 스위치는 새 요청의 접수만 바꾼다. 끄기 전에 접수되어 생성 중인 요청은 멈추지 않고 그대로 끝난다. 다만 그 요청을 처리하던 서버를 다시 띄우는 순간 그 서버의 진행 중 작업이 어떻게 되는지는 이 문서가 확인하지 못했다. 정해지지 않음.
+
 ## Terraform 과 스크립트의 경계
 
 | 대상 | 누가 |

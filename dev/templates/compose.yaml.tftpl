@@ -48,6 +48,8 @@ x-app: &app
     ACCOUNT_DEMO_ADMIN_PASSWORD_HASH: "$${ACCOUNT_DEMO_ADMIN_PASSWORD_HASH}"
     ACCOUNT_DEMO_OWNER_PASSWORD_HASH: "$${ACCOUNT_DEMO_OWNER_PASSWORD_HASH}"
     ACCOUNT_SCENARIO_PASSWORD_HASH: "$${ACCOUNT_SCENARIO_PASSWORD_HASH}"
+    # 전단지 이미지 생성 스위치다. SSM dev/poster-generation-enabled 에서 온다. 값이 없으면 켜진 채 뜬다
+    POSTER_GENERATION_ENABLED: "$${POSTER_GENERATION_ENABLED}"
     # 배포 버전이다. 이미지 태그와 같은 커밋 해시를 넘겨 로그 필드와 지표 태그의 version 이 된다
     APP_VERSION: "$${GIT_SHA:-none}"
     # 힙은 컨테이너 상한(mem_limit)의 70% 다. 상한이 있어야 이 비율이 뜻대로 돈다

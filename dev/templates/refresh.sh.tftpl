@@ -195,6 +195,7 @@ TOSS_SECRET_KEY=$(sec "$P/dev/toss-secret-key" 2>/dev/null || true)
 GRAFANA_ADMIN_PASSWORD=$(sec "$P/dev/grafana-admin-password" 2>/dev/null || true)
 BASE_ENABLED=$(opt base-enabled | grep -x true || echo false)
 BASE_DATE=$(opt base-date)
+POSTER_GENERATION_ENABLED=$(opt poster-generation-enabled | grep -x false || echo true)
 ACCOUNT_SUPERADMIN_PASSWORD_HASH='$(opt account-superadmin-password-hash)'
 ACCOUNT_DEMO_ADMIN_PASSWORD_HASH='$(opt account-demo-admin-password-hash)'
 ACCOUNT_DEMO_OWNER_PASSWORD_HASH='$(opt account-demo-owner-password-hash)'
