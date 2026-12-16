@@ -100,6 +100,27 @@ resource "aws_ssm_parameter" "batch_scheduler_enabled" {
 }
 
 /*
+ * 전단지 이미지 생성을 재배포 없이 끄는 스위치다 (lunchcatch-backend#106).
+ *
+ * 앱은 환경변수 POSTER_GENERATION_ENABLED 를 읽고 기본값은 true 다. false 면 생성 요청을 호출 제한과
+ * 문구, 사진 개수, 사진 키 범위만 검사하고 S3 확인과 모델 호출 없이 FAILED(POSTER-032)로 접수한다.
+ * 이미 도는 요청은 그대로 끝나고, 값은 앱이 뜰 때 읽으므로 바꾸려면 API 서버를 다시 띄워야 한다.
+ * 배치 스케줄러 스위치와 같은 이유로 값을 여기 두고 refresh-env 가 읽는다. 운영자가 바꾸는 값이라
+ * Terraform 은 되돌리지 않는다. refresh-env 는 이 파라미터가 없으면 true 로 두므로, 인프라를 되돌려
+ * 파라미터가 먼저 사라져도 새 API 서버는 올라온다. 다만 꺼 둔 값도 함께 사라져 켜진 채 뜬다.
+ */
+resource "aws_ssm_parameter" "poster_generation_enabled" {
+  name        = "${local.ssm_prefix}/poster-generation-enabled"
+  description = "poster image generation kill switch. true or false"
+  type        = "String"
+  value       = "true"
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+}
+
+/*
  * 앱과 redis_exporter 가 붙을 주소. RDS 와 같은 이유로 복원 시 바뀔 수 있다.
  * 앱에는 VALKEY_HOST 라는 이름으로 들어간다. 앱이 로컬 compose 와 변수명을 맞춰 둔 것을 따른다.
  */

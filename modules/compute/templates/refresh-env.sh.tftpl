@@ -51,6 +51,23 @@ CDN_DOMAIN=$(get cdn-domain)
 LOKI_ENDPOINT=$(get loki-endpoint)
 # 배치만 쓴다. compose 가 role 이 batch 일 때만 컨테이너로 넘긴다.
 BATCH_SCHEDULER_ENABLED=$(get batch-scheduler-enabled)
+%{ if role != "batch" ~}
+# API 서버만 읽는다. 배치는 이 값을 읽지 않아 이 파라미터가 없거나 조회가 실패해도 기동이 막히지 않는다.
+# API 서버도 파라미터가 없으면 기다리지 않고 켜진 채(true) 둔다. 값이 없다는 까닭으로 기동을 막지 않는다.
+# 조회가 다른 까닭으로 실패하면 기본값으로 덮지 않고 멈춘다. 꺼 둔 결정이 일시적인 오류로 켜진 채 기록되지 않게 한다.
+poster_switch() {
+  local out
+  if out=$(aws ssm get-parameter --name "$P/poster-generation-enabled" --region "$R" --query 'Parameter.Value' --output text 2>&1); then
+    [ "$out" = "false" ] && echo false || echo true
+    return 0
+  fi
+  case "$out" in
+    *ParameterNotFound*) echo true ;;
+    *) echo "SSM poster-generation-enabled 읽기 실패: $out" >&2; return 1 ;;
+  esac
+}
+POSTER_GENERATION_ENABLED=$(poster_switch)
+%{ endif ~}
 DB_PASSWORD=$(sec db-password)
 
 # 앱이 기본값 없이 요구하는 값들이다. 하나라도 빠지면 @Value 가 기동을 막는다.
@@ -138,6 +155,9 @@ KAKAO_ADMIN_KEY=$KAKAO_ADMIN_KEY
 TOSS_SECRET_KEY=$TOSS_SECRET_KEY
 APP_INSTANCE_ID=$INSTANCE_ID
 BATCH_SCHEDULER_ENABLED=$BATCH_SCHEDULER_ENABLED
+%{ if role != "batch" ~}
+POSTER_GENERATION_ENABLED=$POSTER_GENERATION_ENABLED
+%{ endif ~}
 RUN_MODE=$RUN_MODE
 PROFILE_SUFFIX=$PROFILE_SUFFIX
 %{ if tracing_agent ~}

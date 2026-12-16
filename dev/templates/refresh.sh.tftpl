@@ -17,6 +17,20 @@ sec() { aws ssm get-parameter --name "$1" --region "$R" --with-decryption --quer
 # 없어도 되는 개발 값이다. 기본 세계(lc-backend db/base) 스위치와 기준일, 기본 계정 비밀번호 해시를 읽는다 (lc-infra #29)
 opt() { aws ssm get-parameter --name "$P/dev/$1" --region "$R" --query 'Parameter.Value' --output text 2>/dev/null || true; }
 
+# 전단지 이미지 생성 스위치다. 파라미터가 없을 때만 켜진 채(true) 둔다. 조회가 다른 까닭으로 실패하면 기본값으로 덮지 않고
+# 갱신을 멈춘다. 꺼 둔 결정이 일시적인 조회 오류로 켜진 채 기록되면 그 값으로 컨테이너가 만들어져 SSM 을 고쳐도 바뀌지 않는다.
+poster_switch() {
+  local out
+  if out=$(aws ssm get-parameter --name "$P/dev/poster-generation-enabled" --region "$R" --query 'Parameter.Value' --output text 2>&1); then
+    [ "$out" = "false" ] && echo false || echo true
+    return 0
+  fi
+  case "$out" in
+    *ParameterNotFound*) echo true ;;
+    *) echo "SSM dev/poster-generation-enabled 읽기 실패: $out" >&2; return 1 ;;
+  esac
+}
+
 # 배포할 SHA 다. develop 배포가 한 번도 없으면 비어 있다. 그때는 app 을 빼고 올린다.
 GIT_SHA=$(aws ssm get-parameter --name "$P/dev/current-sha" --region "$R" --query 'Parameter.Value' --output text 2>/dev/null || true)
 
@@ -181,6 +195,8 @@ if echo "${otel_jar_sha256}  $AGENT" | sha256sum -c --status - 2> /dev/null; the
   OTEL_AGENT_OPTS="-javaagent:/opt/otel/javaagent.jar"
 fi
 
+# 대입을 here-document 밖에 둬야 set -e 가 읽기 실패에서 멈춘다
+POSTER_GENERATION_ENABLED=$(poster_switch)
 umask 077
 cat > "$DIR/.env" <<ENV
 GIT_SHA=$GIT_SHA
@@ -195,6 +211,7 @@ TOSS_SECRET_KEY=$(sec "$P/dev/toss-secret-key" 2>/dev/null || true)
 GRAFANA_ADMIN_PASSWORD=$(sec "$P/dev/grafana-admin-password" 2>/dev/null || true)
 BASE_ENABLED=$(opt base-enabled | grep -x true || echo false)
 BASE_DATE=$(opt base-date)
+POSTER_GENERATION_ENABLED=$POSTER_GENERATION_ENABLED
 ACCOUNT_SUPERADMIN_PASSWORD_HASH='$(opt account-superadmin-password-hash)'
 ACCOUNT_DEMO_ADMIN_PASSWORD_HASH='$(opt account-demo-admin-password-hash)'
 ACCOUNT_DEMO_OWNER_PASSWORD_HASH='$(opt account-demo-owner-password-hash)'

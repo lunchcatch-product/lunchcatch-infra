@@ -116,6 +116,90 @@ aws ssm send-command --instance-ids $ids --document-name AWS-RunShellScript \
 
 **끄는 동안 `BatchNotRun` 이 울린다.** 스케줄러가 안 돌면 성공 시각이 낡는다. 의도한 것이니 Alertmanager 에서 침묵을 건다.
 
+## 전단지 이미지 생성을 끈다
+
+Codex 비용이 치솟거나 생성이 장애이거나 모델이 이상한 결과를 낼 때, 사진을 만드는 호출만 멈춘다. 프로필은 그대로 두고 스위치만 내린다. 어느 상황에서 끄는지는 [경보 대응](../runbook/경보_대응.md#전단지-이미지-생성-스위치)이 갖는다.
+
+**전제 조건.** 이 스위치는 새 `refresh-env` 와 compose 가 설치된 서버에서만 듣는다. `terraform apply` 는 SSM 파라미터만 만들고 이미 떠 있는 서버의 스크립트와 compose 는 바꾸지 않는다. 그래서 서버를 교체해 새 구성이 올라간 뒤에만 유효하다. 개발 서버도 같다. 개발 EC2 는 데이터와 인증서를 지키려고 user-data 변경을 무시하므로, 개발 서버에 새 `lunchcatch-dev-refresh` 와 compose 를 어떻게 올릴지는 정해지지 않음. 끄기 전에 아래 확인으로 구성이 들어왔는지 본다. 개발 서버는 롤백 직후나 `dev/current-sha` 가 활성 SHA 와 다를 때 스위치를 바꾸기 전에 먼저 맞춰야 한다(아래 "개발 서버는 롤백 직후" 문단). 아래 첫 명령은 운영 API 서버 기준이고, 개발 서버의 확인은 그 뒤에 따로 적는다.
+
+```bash
+# 각 API 서버에서. 값이 나오면 새 구성이 설치된 서버다. 아무것도 나오지 않으면 스위치를 듣지 않는 서버다
+sudo docker exec lunchcatch printenv POSTER_GENERATION_ENABLED
+```
+
+개발 서버는 컨테이너 이름이 `lunchcatch-blue` 와 `lunchcatch-green` 이고 요청을 받는 쪽은 Caddy 가 정한다. 활성 슬롯은 서버의 `/opt/lunchcatch-dev/caddy-upstream/active` 한 줄(`to app-blue:8080` 꼴, `dev/templates/refresh.sh.tftpl` 의 `active_app`)에서 읽는다. 컨테이너 이름은 `app-blue` 가 `lunchcatch-blue` 에 대응한다(`dev/templates/compose.yaml.tftpl` 의 `container_name`).
+
+```bash
+# 개발 서버에서. 활성 슬롯의 컨테이너로 확인한다
+slot=$(sed -n 's/^to app-\([a-z]*\):8080$/\1/p' /opt/lunchcatch-dev/caddy-upstream/active)
+sudo docker exec "lunchcatch-$slot" printenv POSTER_GENERATION_ENABLED
+```
+
+`active` 파일을 읽지 못하면 두 슬롯(`lunchcatch-blue`, `lunchcatch-green`)을 모두 확인하고 요청을 받는 쪽의 값을 본다. 그 쪽이 어느 쪽인지는 그때 이 문서가 알지 못한다.
+
+**배포가 진행 중일 때는 돌리지 않는다.** 배포는 `current-sha` 를 먼저 새 SHA 로 바꾸고 스모크 검사를 마친 뒤에야 옛 서버를 내린다. 그 사이에 아래 절차를 돌리면 `refresh-env` 가 새 SHA 를 요청을 받던 옛 서버의 `.env` 에 쓰고, 재시작이 그 이미지로 서버를 띄운다. 배포가 끝나기를 기다렸다가 돌린다. 아래 반복문은 서버마다 `current-sha` 와 실행 중인 이미지 태그가 같은지 먼저 보고 다르면 그 서버에서 멈춘다.
+
+SSM 값을 바꾼 뒤에는 API 서버를 **한 대씩** 다시 띄운다. 재시작 명령이 끝났다는 것도, ALB 의 옛 `healthy` 기록도 앱이 요청을 받을 준비가 됐다는 뜻이 아니다. 그래서 각 서버가 재시작 뒤 `http://localhost:8081/actuator/health/liveness` 에 200 을 줄 때까지 명령 안에서 기다리고, 그 뒤 ALB 에서 `healthy` 인 것을 25초를 두고 두 번 확인한 뒤 다음 서버로 간다. 다음 서버로 넘기는 근거는 서버 안의 준비 확인이다. ALB 확인은 그 서버가 대상 그룹에서 다시 요청을 받는지 보는 두 번째 확인이고, 이 확인만으로는 준비를 보장하지 않는다. ALB 는 10초 간격으로 조사하고 연속 두 번 실패해야 `unhealthy` 로 바꾸므로(`modules/edge/alb.tf`) 재시작 직후에도 옛 `healthy` 가 남을 수 있다. 25초는 그 두 번의 조사가 지나가는 시간으로 잡은 값이고, 실제로 `unhealthy` 를 거치는지는 확인하지 못했다.
+
+```bash
+set -e
+want=false   # 끄려면 false, 되살리려면 true
+aws ssm put-parameter --name /lunchcatch/poster-generation-enabled --value "$want" --overwrite
+[ "$(aws ssm get-parameter --name /lunchcatch/poster-generation-enabled --query 'Parameter.Value' --output text)" = "$want" ] \
+  || { echo "SSM 값이 $want 가 아니다. 재시작하지 않는다" >&2; exit 1; }
+tg_arn=$(aws elbv2 describe-target-groups --names lunchcatch-app --query 'TargetGroups[0].TargetGroupArn' --output text)
+sha=$(aws ssm get-parameter --name /lunchcatch/current-sha --query 'Parameter.Value' --output text)
+cat > /tmp/poster-switch-params.json <<EOF
+{"commands":[
+ "set -e",
+ "[ \$(docker exec lunchcatch printenv APP_VERSION) = $sha ] || { echo 'current-sha 와 실행 중인 이미지가 다르다. 배포 중이다' >&2; exit 1; }",
+ "/usr/local/bin/lunchcatch-refresh-env",
+ "systemctl restart lunchcatch.service",
+ "sleep 10",
+ "for i in \$(seq 60); do curl -sf http://localhost:8081/actuator/health/liveness > /dev/null && exit 0; sleep 5; done; exit 1"
+]}
+EOF
+for id in $(aws ec2 describe-instances --filters "Name=tag:Role,Values=app" "Name=instance-state-name,Values=running" \
+  --query 'Reservations[].Instances[].InstanceId' --output text); do
+  cmd=$(aws ssm send-command --instance-ids "$id" --document-name AWS-RunShellScript \
+    --parameters file:///tmp/poster-switch-params.json --query 'Command.CommandId' --output text)
+  aws ssm wait command-executed --command-id "$cmd" --instance-id "$id" || break
+  for pass in 1 2; do
+    until [ "$(aws elbv2 describe-target-health --target-group-arn "$tg_arn" --targets Id="$id" \
+      --query 'TargetHealthDescriptions[0].TargetHealth.State' --output text)" = healthy ]; do sleep 10; done
+    [ "$pass" = 1 ] && sleep 25
+  done
+done
+```
+
+값을 바꾸는 쓰기가 실패하거나 읽은 값이 목표와 다르면 재시작하지 않고 멈춘다. 쓰기가 실패한 채 재시작하면 서버가 옛 값으로 다시 떠서 성공한 것처럼 보이기 때문이다. 되살릴 때는 `want=true` 로 같은 규칙을 쓴다. 위 블록의 `set -e` 는 대화형 셸을 닫아 버리므로 파일로 저장해 `bash` 로 돌린다.
+
+실행 중인 이미지는 컨테이너의 `APP_VERSION`(이미지 태그와 같은 커밋 해시)으로 본다. 명령이 한 서버에서 실패하면 반복문이 거기서 멈춘다. 대상 서버는 목록을 뽑은 시점에 실행 중이던 서버다. 그 뒤에 뜬 서버는 위 `printenv` 로 값을 확인한다. 한 서버가 `healthy` 로 돌아오지 않으면 반복문이 끝나지 않으므로 중단하고 그 서버를 먼저 살핀다. 중단했다면 어느 서버까지 바뀌었는지 `printenv` 로 보고 남은 서버를 같은 방식으로 돌린다.
+
+개발 서버는 값이 `/lunchcatch/dev/poster-generation-enabled` 이고, 같은 값을 쓴 뒤 서버에서 `sudo /usr/local/bin/lunchcatch-dev-refresh` 를 돌린다. 이 값은 Terraform 이 만들지 않는다. 파라미터가 없으면 켜진 채 뜨고, 조회가 다른 까닭으로 실패하면 갱신이 멈춘다. 블루/그린 롤백으로 대기 중이던 옛 컨테이너를 되살리면 그 컨테이너는 만들어질 때의 값을 그대로 갖는다. 끈 채로 롤백했다면 롤백 뒤에 `printenv` 로 값을 확인하고, 다르면 `lunchcatch-dev-refresh` 를 다시 돌린다.
+
+**개발 서버는 롤백 직후나 `dev/current-sha` 가 활성 SHA 와 다를 때 먼저 맞춘다.** 갱신기는 값을 `.env` 에 쓴 뒤, SSM 의 `dev/current-sha` 가 롤백으로 내린 SHA(`rolled-back-sha`)와 같으면 배포하지 않고 종료한다(`dev/templates/refresh.sh.tftpl` 의 `rolled-back-sha` 검사). 그러면 새 스위치 값은 `.env` 에만 있고 컨테이너에는 적용되지 않는다. 롤백 뒤에 `dev/current-sha` 기록이 실패했거나 중단된 상태가 그런 경우다. 활성 SHA 와 SSM 의 `dev/current-sha` 를 기존 롤백 도구의 안내대로 먼저 맞춘 뒤 스위치를 바꾼다.
+
+개발 서버는 이미지가 그대로이고 스위치만 바뀌면 갱신이 대기 슬롯 전환이 아니라 활성 슬롯의 제자리 재생성이 된다. 그 사이 짧게 요청이 끊길 수 있다. 개발 서버 전용이라 그대로 두고, 꼭 끊김 없이 바꿔야 하면 새 SHA 를 배포하는 쪽에 맡긴다.
+
+되살릴 때는 값을 `true` 로 두고 같은 순서로 돌린다.
+
+**파라미터가 없으면 켜진 채 뜬다.** 운영 `refresh-env` 도 파라미터가 없을 때만 `true` 로 두고 기다리지 않는다. 그래서 파라미터가 없다는 까닭으로 API 서버의 기동이 막히지 않는다. 대신 인프라를 되돌려 파라미터가 먼저 사라지면 꺼 둔 값도 사라져, 그 뒤에 뜨는 서버는 켜진 채 뜬다. 되돌린 뒤에는 값을 다시 확인한다. 조회가 다른 까닭으로 실패하면 기동이 멈춘다.
+
+**알려진 한계.** 서버를 모두 내려 둔 상태라 이 절차를 실제로 돌려 보지 못했다. 서버를 세울 때 실측하며 다듬는다. 지금 알려진 한계는 셋이다.
+
+- 배포가 도중에 실패해 서버마다 버전이 섞이면 단일 `current-sha` 비교가 이전 서버를 거부하고 순회가 멈춘다. 서버별 승인 버전이 아니라 단일 값을 전제하기 때문이다. 완화: 배포가 끝나 버전이 하나로 맞은 뒤에 돌린다.
+- 제출한 SSM 명령과 로컬 반복문의 소유권이 갈려 있다. 운영자가 중단하거나 원격 명령이 끝났는지 확인하기 전에 대기가 끝나면, 재시도가 같은 서버를 한 번 더 재시작하거나 다음 서버와 겹칠 수 있다. 완화: 재개하기 전에 기존 명령 ID 의 종료 상태를 `aws ssm list-command-invocations --command-id <명령 ID>` 로 확인한다.
+- 서버를 대상 그룹에서 먼저 빼지 않고 재시작한다. 그래서 ALB 에 `healthy` 로 보이는 동안 요청이 실패할 수 있다. 재시작 중인 생성 작업이 보존되는지도 확인하지 못했다. 완화: 서버를 한 대씩만 빠지게 진행한다.
+
+**API 서버만 다시 띄운다.** 배치 서버는 이 값을 읽지도 받지도 않는다. 앱이 값을 뜰 때 한 번 읽으므로 다시 띄우지 않으면 바뀌지 않는다.
+
+**SSM 값을 고쳐야 한다.** 인스턴스의 `.env` 를 손으로 고치면 다음 배포의 `refresh-env` 가 SSM 값으로 덮어써 다시 켜진다. 새로 뜨는 인스턴스도 SSM 값을 읽으므로, ASG 가 교체한 서버도 꺼진 채로 뜬다.
+
+**점주에게 보이는 것.** 끄면 새 생성 요청이 `201` 로 접수되고 상태가 `FAILED`, 오류 코드가 `POSTER-032` 다. 거절된 요청도 행으로 남는다. 같은 `requestId` 는 다시 켠 뒤에도 `FAILED` 이므로 새 `requestId` 로 다시 요청해야 한다.
+
+**이미 도는 요청은 끝난다.** 스위치는 새 요청의 접수만 바꾼다. 끄기 전에 접수되어 생성 중인 요청은 멈추지 않고 그대로 끝난다. 다만 그 요청을 처리하던 서버를 다시 띄우는 순간 그 서버의 진행 중 작업이 어떻게 되는지는 이 문서가 확인하지 못했다. 정해지지 않음.
+
 ## Terraform 과 스크립트의 경계
 
 | 대상 | 누가 |
