@@ -49,7 +49,7 @@ jobs:
       - name: 인프라 스크립트
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          repository: lunch-catch/lc-infra
+          repository: lunchcatch-product/lunchcatch-infra
           path: infra
           persist-credentials: false
 
