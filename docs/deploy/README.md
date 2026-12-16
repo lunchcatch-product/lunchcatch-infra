@@ -120,12 +120,22 @@ aws ssm send-command --instance-ids $ids --document-name AWS-RunShellScript \
 
 Codex 비용이 치솟거나 생성이 장애이거나 모델이 이상한 결과를 낼 때, 사진을 만드는 호출만 멈춘다. 프로필은 그대로 두고 스위치만 내린다. 어느 상황에서 끄는지는 [경보 대응](../runbook/경보_대응.md#전단지-이미지-생성-스위치)이 갖는다.
 
-**전제 조건.** 이 스위치는 새 `refresh-env` 와 compose 가 설치된 서버에서만 듣는다. `terraform apply` 는 SSM 파라미터만 만들고 이미 떠 있는 서버의 스크립트와 compose 는 바꾸지 않는다. 그래서 서버를 교체해 새 구성이 올라간 뒤에만 유효하다. 개발 서버도 같다. 개발 EC2 는 데이터와 인증서를 지키려고 user-data 변경을 무시하므로, 개발 서버에 새 `lunchcatch-dev-refresh` 와 compose 를 어떻게 올릴지는 정해지지 않음. 끄기 전에 아래 확인으로 구성이 들어왔는지 본다.
+**전제 조건.** 이 스위치는 새 `refresh-env` 와 compose 가 설치된 서버에서만 듣는다. `terraform apply` 는 SSM 파라미터만 만들고 이미 떠 있는 서버의 스크립트와 compose 는 바꾸지 않는다. 그래서 서버를 교체해 새 구성이 올라간 뒤에만 유효하다. 개발 서버도 같다. 개발 EC2 는 데이터와 인증서를 지키려고 user-data 변경을 무시하므로, 개발 서버에 새 `lunchcatch-dev-refresh` 와 compose 를 어떻게 올릴지는 정해지지 않음. 끄기 전에 아래 확인으로 구성이 들어왔는지 본다. 개발 서버는 롤백 직후나 `dev/current-sha` 가 활성 SHA 와 다를 때 스위치를 바꾸기 전에 먼저 맞춰야 한다(아래 "개발 서버는 롤백 직후" 문단). 아래 첫 명령은 운영 API 서버 기준이고, 개발 서버의 확인은 그 뒤에 따로 적는다.
 
 ```bash
 # 각 API 서버에서. 값이 나오면 새 구성이 설치된 서버다. 아무것도 나오지 않으면 스위치를 듣지 않는 서버다
 sudo docker exec lunchcatch printenv POSTER_GENERATION_ENABLED
 ```
+
+개발 서버는 컨테이너 이름이 `lunchcatch-blue` 와 `lunchcatch-green` 이고 요청을 받는 쪽은 Caddy 가 정한다. 활성 슬롯은 서버의 `/opt/lunchcatch-dev/caddy-upstream/active` 한 줄(`to app-blue:8080` 꼴, `dev/templates/refresh.sh.tftpl` 의 `active_app`)에서 읽는다. 컨테이너 이름은 `app-blue` 가 `lunchcatch-blue` 에 대응한다(`dev/templates/compose.yaml.tftpl` 의 `container_name`).
+
+```bash
+# 개발 서버에서. 활성 슬롯의 컨테이너로 확인한다
+slot=$(sed -n 's/^to app-\([a-z]*\):8080$/\1/p' /opt/lunchcatch-dev/caddy-upstream/active)
+sudo docker exec "lunchcatch-$slot" printenv POSTER_GENERATION_ENABLED
+```
+
+`active` 파일을 읽지 못하면 두 슬롯(`lunchcatch-blue`, `lunchcatch-green`)을 모두 확인하고 요청을 받는 쪽의 값을 본다. 그 쪽이 어느 쪽인지는 그때 이 문서가 알지 못한다.
 
 **배포가 진행 중일 때는 돌리지 않는다.** 배포는 `current-sha` 를 먼저 새 SHA 로 바꾸고 스모크 검사를 마친 뒤에야 옛 서버를 내린다. 그 사이에 아래 절차를 돌리면 `refresh-env` 가 새 SHA 를 요청을 받던 옛 서버의 `.env` 에 쓰고, 재시작이 그 이미지로 서버를 띄운다. 배포가 끝나기를 기다렸다가 돌린다. 아래 반복문은 서버마다 `current-sha` 와 실행 중인 이미지 태그가 같은지 먼저 보고 다르면 그 서버에서 멈춘다.
 
@@ -167,6 +177,8 @@ done
 실행 중인 이미지는 컨테이너의 `APP_VERSION`(이미지 태그와 같은 커밋 해시)으로 본다. 명령이 한 서버에서 실패하면 반복문이 거기서 멈춘다. 대상 서버는 목록을 뽑은 시점에 실행 중이던 서버다. 그 뒤에 뜬 서버는 위 `printenv` 로 값을 확인한다. 한 서버가 `healthy` 로 돌아오지 않으면 반복문이 끝나지 않으므로 중단하고 그 서버를 먼저 살핀다. 중단했다면 어느 서버까지 바뀌었는지 `printenv` 로 보고 남은 서버를 같은 방식으로 돌린다.
 
 개발 서버는 값이 `/lunchcatch/dev/poster-generation-enabled` 이고, 같은 값을 쓴 뒤 서버에서 `sudo /usr/local/bin/lunchcatch-dev-refresh` 를 돌린다. 이 값은 Terraform 이 만들지 않는다. 파라미터가 없으면 켜진 채 뜨고, 조회가 다른 까닭으로 실패하면 갱신이 멈춘다. 블루/그린 롤백으로 대기 중이던 옛 컨테이너를 되살리면 그 컨테이너는 만들어질 때의 값을 그대로 갖는다. 끈 채로 롤백했다면 롤백 뒤에 `printenv` 로 값을 확인하고, 다르면 `lunchcatch-dev-refresh` 를 다시 돌린다.
+
+**개발 서버는 롤백 직후나 `dev/current-sha` 가 활성 SHA 와 다를 때 먼저 맞춘다.** 갱신기는 값을 `.env` 에 쓴 뒤, SSM 의 `dev/current-sha` 가 롤백으로 내린 SHA(`rolled-back-sha`)와 같으면 배포하지 않고 종료한다(`dev/templates/refresh.sh.tftpl` 의 `rolled-back-sha` 검사). 그러면 새 스위치 값은 `.env` 에만 있고 컨테이너에는 적용되지 않는다. 롤백 뒤에 `dev/current-sha` 기록이 실패했거나 중단된 상태가 그런 경우다. 활성 SHA 와 SSM 의 `dev/current-sha` 를 기존 롤백 도구의 안내대로 먼저 맞춘 뒤 스위치를 바꾼다.
 
 개발 서버는 이미지가 그대로이고 스위치만 바뀌면 갱신이 대기 슬롯 전환이 아니라 활성 슬롯의 제자리 재생성이 된다. 그 사이 짧게 요청이 끊길 수 있다. 개발 서버 전용이라 그대로 두고, 꼭 끊김 없이 바꿔야 하면 새 SHA 를 배포하는 쪽에 맡긴다.
 
