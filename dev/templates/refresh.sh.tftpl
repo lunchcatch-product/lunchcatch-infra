@@ -225,7 +225,7 @@ INFRA_BEFORE=$(git -C "$DIR/infra" rev-parse -q --verify HEAD 2>/dev/null || tru
 if [ -d "$DIR/infra/.git" ]; then
   git -C "$DIR/infra" fetch -q --depth 1 origin main && git -C "$DIR/infra" reset -q --hard origin/main
 else
-  git clone -q --depth 1 https://github.com/lunch-catch/lc-infra.git "$DIR/infra"
+  git clone -q --depth 1 https://github.com/lunchcatch-product/lunchcatch-infra.git "$DIR/infra"
 fi
 
 # Grafana 가 인터넷에 열려 있다. 관리자 비밀번호가 없으면 기본값(admin)으로 뜨므로 Grafana 를 빼고 올린다
