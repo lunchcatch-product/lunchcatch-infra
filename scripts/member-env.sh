@@ -37,7 +37,7 @@ PROJECT="lunchcatch-lt"
 PROD_PROJECT="lunchcatch"
 REGION="ap-northeast-2"
 # lc-backend 의 이미지 공개 워크플로(.github/workflows/image.yml)가 develop 커밋마다 올린다
-BACKEND_REPO="lunch-catch/lc-backend"
+BACKEND_REPO="lunchcatch-product/lunchcatch-backend"
 IMAGE_WORKFLOW="image.yml"
 APP_IMAGE_REPOSITORY="ghcr.io/$BACKEND_REPO"
 # 비우면 자동 정리를 만들지 않는다
