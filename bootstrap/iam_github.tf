@@ -21,37 +21,37 @@ locals {
 variable "github_org" {
   description = "GitHub 조직. OIDC 신뢰 조건에 쓴다"
   type        = string
-  default     = "lunch-catch"
+  default     = "lunchcatch-product"
 }
 
 variable "github_org_id" {
   description = "GitHub 조직의 숫자 ID"
   type        = string
-  default     = "331821599"
+  default     = "367941526"
 }
 
 variable "github_backend_repo" {
   description = "배포를 트리거하는 저장소. 이 저장소의 main 브랜치만 배포 역할을 맡을 수 있다"
   type        = string
-  default     = "lc-backend"
+  default     = "lunchcatch-backend"
 }
 
 variable "github_backend_repo_id" {
   description = "lc-backend 저장소의 숫자 ID"
   type        = string
-  default     = "1379931699"
+  default     = "1492998486"
 }
 
 variable "github_infra_repo" {
   description = "terraform plan 을 돌리는 저장소"
   type        = string
-  default     = "lc-infra"
+  default     = "lunchcatch-infra"
 }
 
 variable "github_infra_repo_id" {
   description = "lc-infra 저장소의 숫자 ID"
   type        = string
-  default     = "1379931905"
+  default     = "1492998571"
 }
 
 data "aws_caller_identity" "current" {}

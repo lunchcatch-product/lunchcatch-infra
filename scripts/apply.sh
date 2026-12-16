@@ -41,8 +41,8 @@ if [ "$lt_vms" != "0" ]; then
 fi
 
 # 7단계가 배포를 걸 대상이다. modules/compute/variables.tf 의 github_org 와 github_backend_repo 와 같다.
-GITHUB_ORG="${GITHUB_ORG:-lunch-catch}"
-BACKEND_REPO="${BACKEND_REPO:-lc-backend}"
+GITHUB_ORG="${GITHUB_ORG:-lunchcatch-product}"
+BACKEND_REPO="${BACKEND_REPO:-lunchcatch-backend}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }

@@ -21,7 +21,7 @@
 ```
 1. git-convention   팀원은 develop 으로만 PR 을 연다. main 은 관리자의 릴리스 PR 뿐이다
 2. 워크플로 트리거   on: push: branches: [main]
-3. AWS 신뢰 정책     repo:lunch-catch/lc-backend:ref:refs/heads/main
+3. AWS 신뢰 정책     repo:lunchcatch-product/lunchcatch-backend:ref:refs/heads/main
 ```
 
 **3번이 결정적이다.** 워크플로 파일을 고쳐 다른 브랜치에서 돌려도 STS 가 자격증명을 주지 않는다. 파일 수정으로 뚫리지 않는다.
@@ -83,7 +83,7 @@ assume 은 되고 정책이 없으니 호출만 거절된다. **로그만 보면
 
 ```bash
 # 이전 버전 SHA. 지금 SSM 값이 문제 버전이면 GitHub 의 배포 이력에서 직전 성공 SHA 를 고른다
-gh run list -R lunch-catch/lc-backend --workflow 배포 --status success --limit 3 --json headSha,displayTitle
+gh run list -R lunchcatch-product/lunchcatch-backend --workflow 배포 --status success --limit 3 --json headSha,displayTitle
 ./scripts/rollback.sh <이전 SHA>
 ```
 
@@ -93,7 +93,7 @@ gh run list -R lunch-catch/lc-backend --workflow 배포 --status success --limit
 
 ```bash
 # 마지막 운영 배포 실행을 그대로 다시 돌린다. 롤링이라 서비스는 끊기지 않는다
-gh run rerun <배포 run id> -R lunch-catch/lc-backend
+gh run rerun <배포 run id> -R lunchcatch-product/lunchcatch-backend
 ```
 
 **시연 전후에는 main 에 병합하지 않는다.** 배포는 새 API 서버를 한 대씩 띄워 옛 서버를 한 대씩 바꾼다(`deploy.sh` 4~9번, #255). 정상 대수는 줄지 않지만, 차례마다 새 서버의 기동(약 160초)과 옛 서버의 종료(대상 그룹에서 빼는 30초와 앱 종료 최대 60초)를 기다려 2대면 약 7분, 3대면 약 10분 걸린다. 예전에는 새 서버를 한 대만 띄우고 옛 것을 모두 내려 약 3분 동안 1대였다.
