@@ -129,10 +129,14 @@ sudo docker exec lunchcatch printenv POSTER_GENERATION_ENABLED
 
 **배포가 진행 중일 때는 돌리지 않는다.** 배포는 `current-sha` 를 먼저 새 SHA 로 바꾸고 스모크 검사를 마친 뒤에야 옛 서버를 내린다. 그 사이에 아래 절차를 돌리면 `refresh-env` 가 새 SHA 를 요청을 받던 옛 서버의 `.env` 에 쓰고, 재시작이 그 이미지로 서버를 띄운다. 배포가 끝나기를 기다렸다가 돌린다. 아래 반복문은 서버마다 `current-sha` 와 실행 중인 이미지 태그가 같은지 먼저 보고 다르면 그 서버에서 멈춘다.
 
-SSM 값을 바꾼 뒤에는 API 서버를 **한 대씩** 다시 띄운다. 재시작 명령이 끝났다는 것도, ALB 의 옛 `healthy` 기록도 앱이 요청을 받을 준비가 됐다는 뜻이 아니다. 그래서 각 서버가 재시작 뒤 `http://localhost:8081/actuator/health/liveness` 에 200 을 줄 때까지 명령 안에서 기다리고, 그 뒤 ALB 에서 `healthy` 인 것을 보고 다음 서버로 간다. ALB 가 재시작 직후 상태를 바꾸는 시점은 이 문서가 확인하지 못해 그 시점에 기대지 않는다.
+SSM 값을 바꾼 뒤에는 API 서버를 **한 대씩** 다시 띄운다. 재시작 명령이 끝났다는 것도, ALB 의 옛 `healthy` 기록도 앱이 요청을 받을 준비가 됐다는 뜻이 아니다. 그래서 각 서버가 재시작 뒤 `http://localhost:8081/actuator/health/liveness` 에 200 을 줄 때까지 명령 안에서 기다리고, 그 뒤 ALB 에서 `healthy` 인 것을 25초를 두고 두 번 확인한 뒤 다음 서버로 간다. 다음 서버로 넘기는 근거는 서버 안의 준비 확인이다. ALB 확인은 그 서버가 대상 그룹에서 다시 요청을 받는지 보는 두 번째 확인이고, 이 확인만으로는 준비를 보장하지 않는다. ALB 는 10초 간격으로 조사하고 연속 두 번 실패해야 `unhealthy` 로 바꾸므로(`modules/edge/alb.tf`) 재시작 직후에도 옛 `healthy` 가 남을 수 있다. 25초는 그 두 번의 조사가 지나가는 시간으로 잡은 값이고, 실제로 `unhealthy` 를 거치는지는 확인하지 못했다.
 
 ```bash
-aws ssm put-parameter --name /lunchcatch/poster-generation-enabled --value false --overwrite
+set -e
+want=false   # 끄려면 false, 되살리려면 true
+aws ssm put-parameter --name /lunchcatch/poster-generation-enabled --value "$want" --overwrite
+[ "$(aws ssm get-parameter --name /lunchcatch/poster-generation-enabled --query 'Parameter.Value' --output text)" = "$want" ] \
+  || { echo "SSM 값이 $want 가 아니다. 재시작하지 않는다" >&2; exit 1; }
 tg_arn=$(aws elbv2 describe-target-groups --names lunchcatch-app --query 'TargetGroups[0].TargetGroupArn' --output text)
 sha=$(aws ssm get-parameter --name /lunchcatch/current-sha --query 'Parameter.Value' --output text)
 cat > /tmp/poster-switch-params.json <<EOF
@@ -150,10 +154,15 @@ for id in $(aws ec2 describe-instances --filters "Name=tag:Role,Values=app" "Nam
   cmd=$(aws ssm send-command --instance-ids "$id" --document-name AWS-RunShellScript \
     --parameters file:///tmp/poster-switch-params.json --query 'Command.CommandId' --output text)
   aws ssm wait command-executed --command-id "$cmd" --instance-id "$id" || break
-  until [ "$(aws elbv2 describe-target-health --target-group-arn "$tg_arn" --targets Id="$id" \
-    --query 'TargetHealthDescriptions[0].TargetHealth.State' --output text)" = healthy ]; do sleep 10; done
+  for pass in 1 2; do
+    until [ "$(aws elbv2 describe-target-health --target-group-arn "$tg_arn" --targets Id="$id" \
+      --query 'TargetHealthDescriptions[0].TargetHealth.State' --output text)" = healthy ]; do sleep 10; done
+    [ "$pass" = 1 ] && sleep 25
+  done
 done
 ```
+
+값을 바꾸는 쓰기가 실패하거나 읽은 값이 목표와 다르면 재시작하지 않고 멈춘다. 쓰기가 실패한 채 재시작하면 서버가 옛 값으로 다시 떠서 성공한 것처럼 보이기 때문이다. 되살릴 때는 `want=true` 로 같은 규칙을 쓴다. 위 블록의 `set -e` 는 대화형 셸을 닫아 버리므로 파일로 저장해 `bash` 로 돌린다.
 
 실행 중인 이미지는 컨테이너의 `APP_VERSION`(이미지 태그와 같은 커밋 해시)으로 본다. 명령이 한 서버에서 실패하면 반복문이 거기서 멈춘다. 대상 서버는 목록을 뽑은 시점에 실행 중이던 서버다. 그 뒤에 뜬 서버는 위 `printenv` 로 값을 확인한다. 한 서버가 `healthy` 로 돌아오지 않으면 반복문이 끝나지 않으므로 중단하고 그 서버를 먼저 살핀다. 중단했다면 어느 서버까지 바뀌었는지 `printenv` 로 보고 남은 서버를 같은 방식으로 돌린다.
 
