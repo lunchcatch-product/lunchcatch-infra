@@ -210,6 +210,20 @@ data "aws_iam_policy_document" "dev" {
     }
   }
 
+  # 생성한 전단지 이미지의 안전 검사다 (lc-backend #104). 이것도 리소스로 좁힐 수 없어 "*" 와 리전 조건을 쓴다.
+  statement {
+    sid       = "DetectFlyerModeration"
+    effect    = "Allow"
+    actions   = ["rekognition:DetectModerationLabels"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = [var.region]
+    }
+  }
+
   # 앱 컨테이너 로그를 CloudWatch Logs 로 보낸다 (awslogs 드라이버). 이 그룹 하나에만 쓴다
   statement {
     sid       = "WriteAppLogs"

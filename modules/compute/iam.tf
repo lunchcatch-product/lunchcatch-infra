@@ -207,6 +207,19 @@ data "aws_iam_policy_document" "moderation" {
       values   = [var.region]
     }
   }
+
+  # 생성한 전단지 이미지의 안전 검사다 (lc-backend #104). 이것도 리소스로 좁힐 수 없어 "*" 와 리전 조건을 쓴다.
+  statement {
+    effect    = "Allow"
+    actions   = ["rekognition:DetectModerationLabels"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = [var.region]
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "moderation" {
