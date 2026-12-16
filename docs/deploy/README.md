@@ -120,19 +120,36 @@ aws ssm send-command --instance-ids $ids --document-name AWS-RunShellScript \
 
 Codex 비용이 치솟거나 생성이 장애이거나 모델이 이상한 결과를 낼 때, 사진을 만드는 호출만 멈춘다. 프로필은 그대로 두고 스위치만 내린다. 어느 상황에서 끄는지는 [경보 대응](../runbook/경보_대응.md#전단지-이미지-생성-스위치)이 갖는다.
 
+**전제 조건.** 이 스위치는 새 `refresh-env` 와 compose 가 설치된 서버에서만 듣는다. `terraform apply` 는 SSM 파라미터만 만들고 이미 떠 있는 서버의 스크립트와 compose 는 바꾸지 않는다. 그래서 서버를 교체해 새 구성이 올라간 뒤에만 유효하다. 개발 서버도 같다. 개발 EC2 는 데이터와 인증서를 지키려고 user-data 변경을 무시하므로, 개발 서버에 새 `lunchcatch-dev-refresh` 와 compose 를 어떻게 올릴지는 정해지지 않음. 끄기 전에 아래 확인으로 구성이 들어왔는지 본다.
+
 ```bash
-aws ssm put-parameter --name /lunchcatch/poster-generation-enabled --value false --overwrite
-ids=$(aws ec2 describe-instances --filters "Name=tag:Role,Values=app" "Name=instance-state-name,Values=running" \
-  --query 'Reservations[].Instances[].InstanceId' --output text)
-aws ssm send-command --instance-ids $ids --document-name AWS-RunShellScript \
-  --parameters 'commands=["set -e","/usr/local/bin/lunchcatch-refresh-env","systemctl restart lunchcatch.service"]'
+# 각 API 서버에서. 값이 나오면 새 구성이 설치된 서버다. 아무것도 나오지 않으면 스위치를 듣지 않는 서버다
+sudo docker exec lunchcatch printenv POSTER_GENERATION_ENABLED
 ```
 
-개발 서버는 값이 `/lunchcatch/dev/poster-generation-enabled` 이고, 같은 값을 쓴 뒤 서버에서 `sudo /usr/local/bin/lunchcatch-dev-refresh` 를 돌린다. 이 값은 Terraform 이 만들지 않아 없으면 켜진 채 뜬다. `false` 로 적었을 때만 꺼진다.
+SSM 값을 바꾼 뒤에는 API 서버를 **한 대씩** 다시 띄운다. 한 대의 재시작 명령이 끝나도 앱이 요청을 받을 준비가 됐다는 뜻은 아니므로, 그 서버가 ALB 에서 `healthy` 가 된 것을 보고 다음 서버로 간다.
 
-되살릴 때는 값을 `true` 로 두고 같은 명령을 돌린다.
+```bash
+aws ssm put-parameter --name /lunchcatch/poster-generation-enabled --value false --overwrite
+tg_arn=$(aws elbv2 describe-target-groups --names lunchcatch-app --query 'TargetGroups[0].TargetGroupArn' --output text)
+for id in $(aws ec2 describe-instances --filters "Name=tag:Role,Values=app" "Name=instance-state-name,Values=running" \
+  --query 'Reservations[].Instances[].InstanceId' --output text); do
+  cmd=$(aws ssm send-command --instance-ids "$id" --document-name AWS-RunShellScript \
+    --parameters 'commands=["set -e","/usr/local/bin/lunchcatch-refresh-env","systemctl restart lunchcatch.service"]' \
+    --query 'Command.CommandId' --output text)
+  aws ssm wait command-executed --command-id "$cmd" --instance-id "$id"
+  until [ "$(aws elbv2 describe-target-health --target-group-arn "$tg_arn" --targets Id="$id" \
+    --query 'TargetHealthDescriptions[0].TargetHealth.State' --output text)" = healthy ]; do sleep 10; done
+done
+```
 
-**API 서버만 다시 띄운다.** 배치 컨테이너는 이 값을 받지 않는다. 앱이 값을 뜰 때 한 번 읽으므로, 다시 띄우지 않으면 바뀌지 않는다. 재시작 중에는 그 서버가 요청을 받지 못하니 한 대씩 돌려 서비스가 끊기지 않게 한다.
+대상 서버는 목록을 뽑은 시점에 실행 중이던 서버다. 그 뒤에 뜬 서버와 명령이 실패한 서버는 위 `printenv` 로 값을 확인한다. 한 서버가 `healthy` 로 돌아오지 않으면 이 반복문은 끝나지 않으므로 중단하고 그 서버를 먼저 살핀다. 중단했다면 어느 서버까지 바뀌었는지 `printenv` 로 보고 남은 서버를 같은 방식으로 돌린다.
+
+개발 서버는 값이 `/lunchcatch/dev/poster-generation-enabled` 이고, 같은 값을 쓴 뒤 서버에서 `sudo /usr/local/bin/lunchcatch-dev-refresh` 를 돌린다. 이 값은 Terraform 이 만들지 않는다. 파라미터가 없으면 켜진 채 뜨고, 조회가 다른 까닭으로 실패하면 갱신이 멈춘다. 블루/그린 롤백으로 대기 중이던 옛 컨테이너를 되살리면 그 컨테이너는 만들어질 때의 값을 그대로 갖는다. 끈 채로 롤백했다면 롤백 뒤에 `printenv` 로 값을 확인하고, 다르면 `lunchcatch-dev-refresh` 를 다시 돌린다.
+
+되살릴 때는 값을 `true` 로 두고 같은 순서로 돌린다.
+
+**API 서버만 다시 띄운다.** 배치 서버는 이 값을 읽지도 받지도 않는다. 앱이 값을 뜰 때 한 번 읽으므로 다시 띄우지 않으면 바뀌지 않는다.
 
 **SSM 값을 고쳐야 한다.** 인스턴스의 `.env` 를 손으로 고치면 다음 배포의 `refresh-env` 가 SSM 값으로 덮어써 다시 켜진다. 새로 뜨는 인스턴스도 SSM 값을 읽으므로, ASG 가 교체한 서버도 꺼진 채로 뜬다.
 

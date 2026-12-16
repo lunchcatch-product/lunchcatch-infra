@@ -39,16 +39,19 @@ locals {
     var.tracing_enabled ? [file("${path.module}/../../observability/alloy/tracing.alloy")] : []
   ))
 
-  # 최초 부팅과 재배포가 같은 코드를 쓴다
-  refresh_env = templatefile("${path.module}/templates/refresh-env.sh.tftpl", {
-    project         = var.project
-    region          = var.region
-    registry        = local.ecr_registry
-    ecr_login       = local.image_from_ecr
-    tracing_agent   = var.tracing_agent_enabled
-    otel_jar_url    = local.otel_jar_url
-    otel_jar_sha256 = local.otel_jar_sha256
-  })
+  # 최초 부팅과 재배포가 같은 코드를 쓴다. API 서버만 읽는 값이 있어 역할마다 따로 만든다
+  refresh_env = {
+    for role in ["app", "batch"] : role => templatefile("${path.module}/templates/refresh-env.sh.tftpl", {
+      project         = var.project
+      region          = var.region
+      registry        = local.ecr_registry
+      ecr_login       = local.image_from_ecr
+      tracing_agent   = var.tracing_agent_enabled
+      otel_jar_url    = local.otel_jar_url
+      otel_jar_sha256 = local.otel_jar_sha256
+      role            = role
+    })
+  }
 
   # 모니터링도 같은 이유로 갱신 경로가 필요하다. 다만 읽는 값과 쓰는 자리가 달라 별도다
   refresh_monitoring_env = templatefile("${path.module}/templates/refresh-monitoring-env.sh.tftpl", {
@@ -137,7 +140,7 @@ locals {
     project          = var.project
     region           = var.region
     github_org       = var.github_org
-    refresh_env      = local.refresh_env
+    refresh_env      = local.refresh_env["app"]
     alloy            = local.alloy_config
     compose          = templatefile("${path.module}/templates/compose.yaml.tftpl", merge(local.compose_args, { profiles = "prod", role = "app" }))
     unit             = templatefile("${path.module}/templates/systemd.service.tftpl", { project = var.project, profiles = "prod" })
@@ -148,7 +151,7 @@ locals {
     project          = var.project
     region           = var.region
     github_org       = var.github_org
-    refresh_env      = local.refresh_env
+    refresh_env      = local.refresh_env["batch"]
     alloy            = local.alloy_config
     compose          = templatefile("${path.module}/templates/compose.yaml.tftpl", merge(local.compose_args, { profiles = "prod,batch", role = "batch" }))
     unit             = templatefile("${path.module}/templates/systemd.service.tftpl", { project = var.project, profiles = "prod,batch" })
@@ -523,7 +526,6 @@ resource "aws_autoscaling_group" "batch" {
     aws_ssm_parameter.cache_endpoint,
     aws_ssm_parameter.cdn_domain,
     aws_ssm_parameter.batch_scheduler_enabled,
-    aws_ssm_parameter.poster_generation_enabled,
     aws_ssm_parameter.loki_endpoint,
   ]
 }
