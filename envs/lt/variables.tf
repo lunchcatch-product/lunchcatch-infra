@@ -46,3 +46,9 @@ variable "monthly_budget_usd" {
   type        = string
   default     = "50"
 }
+
+variable "db_snapshot_identifier" {
+  description = "DB 를 만들 스냅샷의 이름. null 이면 빈 DB 를 만든다"
+  type        = string
+  default     = null
+}

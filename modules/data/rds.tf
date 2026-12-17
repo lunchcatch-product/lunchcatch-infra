@@ -69,6 +69,12 @@ resource "aws_db_instance" "main" {
   username = var.db_username
 
   /*
+   * null 이 아니면 그 스냅샷에서 DB 를 만든다. 부하 시험 환경이 시드를 넣어 둔 스냅샷을 쓴다(#25).
+   * 스냅샷에서 만든 DB 는 계정과 비밀번호를 이 파일의 값으로 다시 맞춘다.
+   */
+  snapshot_identifier = var.db_snapshot_identifier
+
+  /*
    * 비밀번호를 Terraform 이 만들지 않는다.
    * manage_master_user_password 는 Secrets Manager 를 쓰는데 시크릿당 월 0.40 USD 다 (INF-11).
    * SSM 에 넣은 값을 apply 시점에 넘긴다.
@@ -127,6 +133,12 @@ resource "aws_db_instance" "main" {
   }
 
   lifecycle {
+    /*
+     * 스냅샷은 만들 때만 쓴다. 나중에 값이 바뀌거나 비워져도 DB 를 다시 만들지 않는다.
+     * db_name 은 스냅샷에서 만든 DB 가 되돌려 주는 값이 달라 계획에 바뀐 것으로 보일 수 있고 바뀌면 다시 만들어진다. 이름은 한 번 정하면 바꾸지 않으므로 함께 둔다.
+     */
+    ignore_changes = [snapshot_identifier, db_name]
+
     /*
      * 파라미터를 만들 때 자리만 unset 으로 채웠다.
      * 실제 값을 넣지 않고 apply 하면 그 문자열이 그대로 마스터 비밀번호가 된다.
