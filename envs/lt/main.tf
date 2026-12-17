@@ -33,6 +33,8 @@ module "data" {
    * 팀원 계정은 대부분 갓 만든 무료 플랜이다. 시험이 끝나면 지우는 환경이라 7일 보존이 필요 없어 어느 플랜에서나 1로 둔다.
    */
   db_backup_retention_days = 1
+
+  db_snapshot_identifier = var.db_snapshot_identifier
 }
 
 module "edge" {

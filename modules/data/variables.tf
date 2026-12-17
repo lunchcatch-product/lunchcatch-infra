@@ -116,3 +116,13 @@ variable "cache_node_type" {
   nullable    = false
   default     = "cache.t4g.micro"
 }
+
+/*
+ * 부하 시험 환경이 시드를 넣어 둔 DB 스냅샷의 이름이다. 비우면 빈 DB 를 만든다.
+ * 스냅샷은 테라폼 밖에서 만든 수동 스냅샷이라 terraform destroy 가 지우지 않는다.
+ */
+variable "db_snapshot_identifier" {
+  description = "DB 를 만들 스냅샷의 이름. null 이면 빈 DB 를 만든다"
+  type        = string
+  default     = null
+}

@@ -15,6 +15,9 @@
 # 시험 시간에 제한이 없다 (#52). 각자 자기 계정이라 언제 지울지도 스스로 정한다. 켜 둔 동안은 시간당 요금이 나간다.
 # MEMBER_HOURS=<시간> 을 주면 그 시간 뒤 AWS 가 스스로 지운다. 잊을 것 같으면 준다.
 #
+# MEMBER_DB_SNAPSHOT=<스냅샷 이름> 을 주면 DB 를 그 스냅샷에서 만든다(#25). 시드를 넣어 둔 스냅샷을 쓰면 시드 시간이 없다. 처음 띄울 때만 쓰고, 이미 DB 가 있으면 값을 바꿔도 DB 를 다시 만들지 않는다.
+# 스냅샷은 수동 스냅샷이어야 down 이 지우지 않는다. 이름이 없으면 apply 전에 멈춘다.
+#
 # up 을 다시 부르면 바뀐 코드만 반영한다. MEMBER_HOURS 를 주면 정리 시각을 지금부터 다시 세고, 안 주면 자동 정리를 없앤다.
 #
 # 운영과 같은 모듈(modules/)을 부하 시험 루트(envs/lt)로 부른다. 팀원 환경에 맞는 차이(도메인 없음,
@@ -117,6 +120,7 @@ load_test_enabled    = true
 monthly_budget_usd   = "50"
 member_expires_at    = "$expires"
 EOF
+  [ -z "${MEMBER_DB_SNAPSHOT:-}" ] || printf 'db_snapshot_identifier = "%s"\n' "$MEMBER_DB_SNAPSHOT" >> "$VARS"
 }
 
 # 운영 모드를 한 줄로 보인다. 서버는 배포와 재부팅 때 SSM run-mode 를 읽어 프로필을 정한다
@@ -294,6 +298,10 @@ up)
     SHA=$(latest_sha) || die "lc-backend develop 에서 이미지를 올린 커밋을 못 찾았다. Actions 의 '이미지 공개' 실행을 본다"
   fi
   image_exists "$SHA" || die "ghcr.io/$BACKEND_REPO:$SHA 가 없다. 그 커밋의 '이미지 공개' 실행이 끝났는지 본다"
+  if [ -n "${MEMBER_DB_SNAPSHOT:-}" ]; then
+    [ "$(aws rds describe-db-snapshots --db-snapshot-identifier "$MEMBER_DB_SNAPSHOT" --query 'DBSnapshots[0].Status' --output text 2> /dev/null)" = available ] \
+      || die "DB 스냅샷 $MEMBER_DB_SNAPSHOT 이 없거나 아직 available 이 아니다. aws rds describe-db-snapshots 로 본다"
+  fi
   ensure_state_bucket
   ensure_secrets
   EXPIRES=$(expires_at)
