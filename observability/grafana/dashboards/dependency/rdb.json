@@ -30,9 +30,9 @@
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "definition": "label_values(aws_rds_cpuutilization_average, dbinstance_identifier)",
+        "definition": "label_values(aws_rds_cpuutilization_average, dimension_DBInstanceIdentifier)",
         "query": {
-          "query": "label_values(aws_rds_cpuutilization_average, dbinstance_identifier)",
+          "query": "label_values(aws_rds_cpuutilization_average, dimension_DBInstanceIdentifier)",
           "refId": "StandardVariableQuery"
         }
       }
@@ -740,7 +740,7 @@
         {
           "refId": "A",
           "expr": "aws_rds_freeable_memory_average",
-          "legendFormat": "{{dbinstance_identifier}}",
+          "legendFormat": "{{dimension_DBInstanceIdentifier}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
