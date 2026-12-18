@@ -216,9 +216,10 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 | `domain/billing.json` | 3. 도메인 | 2. 정산 | 결제 승인, 재조회, 웹훅, PG 대사, 노출 차감 |
 | `domain/analytics.json` | 3. 도메인 | 3. 분석 | 일 집계, 정합성, 퍼널 이벤트 |
 | `runtime/app-jvm.json` | 4. 런타임 | 애플리케이션 서버 자원 | 첫 행에 톰캣 스레드와 기다리는 요청, DB 커넥션 풀, CPU, GC 뒤에 남은 힙, GC 멈춤. 아래에 커넥션 얻기와 트랜잭션 시간, 힙과 힙 밖 메모리, 열린 파일, 모든 스레드. 서버 종류(`job`)를 고른다 |
-| `dependency/rdb.json` | 5. 의존 시스템 | 1. RDB | MySQL(RDS)의 CPU, 연결 수, 거절한 연결 수, 느린 쿼리 수와 원문(CloudWatch Logs 의 슬로우 쿼리 로그), 쿼리, 행 잠금 대기, 여유 메모리, 남은 저장 공간 |
+| `dependency/rdb.json` | 5. 의존 시스템 | 1. RDB | MySQL(RDS)의 CPU, 연결 수, 거절한 연결 수, 느린 쿼리 수(점을 누르면 4. RDB 느린 쿼리 원문으로 넘어간다), 쿼리, 행 잠금 대기, 여유 메모리, 남은 저장 공간 |
 | `dependency/in-memory-db.json` | 5. 의존 시스템 | 2. 인메모리 DB | Valkey(ElastiCache)의 명령 지연, 엔진 CPU, 메모리, 메모리가 차서 거절한 쓰기, 명령 수, 연결 수. 캐시 히트율은 그 캐시를 쓰는 도메인 대시보드가 갖는다 |
 | `dependency/external.json` | 5. 의존 시스템 | 3. 외부 연동 | 외부 HTTP 호출과 AWS SDK 호출의 호출 수, 실패율, p99 |
+| `dependency/rdb-slowquery.json` | 5. 의존 시스템 | 4. RDB 느린 쿼리 원문 | RDS 슬로우 쿼리 로그(CloudWatch Logs)의 쿼리 원문. 1. RDB 의 느린 쿼리 수 그래프에서 점을 눌러 연다. `lunchcatch` 태그를 붙이지 않아 부하 시험 캡처에 들어가지 않는다 |
 | `infra/hosts.json` | 6. 인프라 | 1. 호스트 | 기계마다 CPU, 메모리, 코어당 부하, 디스크, 빌려 쓴 CPU 크레딧, 컨테이너별 CPU 와 메모리, 컨테이너 재시작 |
 | `infra/monitoring.json` | 6. 인프라 | 2. 모니터링 상태 | API 서버와 배치 서버의 지표 수집 시간과 수집 실패 횟수, 모니터링 구성 요소(Prometheus, Alertmanager, Loki, Alloy, 익스포터)의 수집 상태, 규칙 평가 실패 |
 | `test/loadtest.json` | 7. 테스트 | 부하 시험 | k6 가 보낸 것과 목표 부하를 다 보냈는지 |
@@ -255,7 +256,7 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 |---|---|---|
 | 일이 없었다 | 0. 그 지표를 내는 앱 수집 대상이 모두 정상일 때만 보여, 한 대라도 끊기면 여전히 No data 다. 호출이 있다가 멎은 구간(카운터는 있고 증가량이 0)의 실패율과 p99 도 0 이다 | 외부 HTTP 와 AWS SDK 호출, 개요의 외부 연동 카드, 버린 반복 |
 | 요청이 없었다 | 안내 문구(`요청 없음`, `정상 응답 없음`, `판정한 노출 없음`, `피드 요청 없음`, `부하 시험 중이 아님`). | 5xx 와 SLI 비율, 유실률과 과금된 비율, 피드 요청당 카드 수, 피드 캐시 히트율, 부하 시험 패널 |
-| 이 환경에 없다 | `CloudWatch 지표 없음 (로컬에는 없다)` | ALB, RDS, ElastiCache, EC2 잉여 크레딧. RDB 의 느린 쿼리 원문은 CloudWatch Logs 를 조회해 자격증명이 없는 로컬에서는 오류가 난다 |
+| 이 환경에 없다 | `CloudWatch 지표 없음 (로컬에는 없다)` | ALB, RDS, ElastiCache, EC2 잉여 크레딧. 4. RDB 느린 쿼리 원문은 CloudWatch Logs 를 조회해 자격증명이 없는 로컬에서는 오류가 난다 |
 | 오래 걸리는 일 | `일 집계가 돈 뒤에 나온다` | 분석의 집계 결과의 정합성 위반 수, 일 집계 단계별 데이터를 모은 시간 |
 
 안내 문구는 수집이 끊겨도 같이 뜬다. 수집이 끊겼는지는 문구에 기대지 않고 모니터링 상태 대시보드의 지표 수집 실패와 수집 대상 경보로 본다.
