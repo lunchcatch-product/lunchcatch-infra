@@ -57,13 +57,3 @@ datasources:
         datasourceUid: prometheus
       nodeGraph:
         enabled: true
-
-  # RDS 슬로우 쿼리 로그를 Logs Insights 로 조회한다(RDB 대시보드의 느린 쿼리 원문 패널).
-  # 자격증명은 모니터링 인스턴스의 역할에서 온다(modules/compute/iam.tf). 자격증명이 없는 로컬 스택에서는 이 데이터 소스를 쓰는 패널만 오류가 난다
-  - name: CloudWatch
-    uid: cloudwatch
-    type: cloudwatch
-    access: proxy
-    jsonData:
-      authType: default
-      defaultRegion: ap-northeast-2

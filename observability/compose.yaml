@@ -168,15 +168,23 @@ services:
     restart: unless-stopped
     volumes:
       - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      # RDS 슬로우 쿼리 로그를 CloudWatch Logs 에서 가져와 Loki 에 넣는다. 모니터링 서버만 읽는다(lc-infra #27)
+      - ./alloy/cloudwatch.alloy:/etc/alloy/cloudwatch.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
       INSTANCE_ROLE: monitoring
       GIT_SHA: none
       LOKI_ENDPOINT: loki
+      # cloudwatch.alloy 가 RDS 의 로그 그룹 이름과 조회할 리전을 정하는 데 쓴다
+      DB_ENDPOINT: ${DB_ENDPOINT}
+      AWS_REGION: ap-northeast-2
     command:
       - run
       - --server.http.listen-addr=0.0.0.0:12345
-      - /etc/alloy/config.alloy
+      # cloudwatch.alloy 의 수신기(otelcol.receiver.awscloudwatch)가 실험 단계라 켜야 읽힌다
+      - --stability.level=experimental
+      # 폴더로 주어 config.alloy 와 cloudwatch.alloy 를 함께 읽는다
+      - /etc/alloy
 
   # 관리형 서비스는 OS 접근이 안 된다. 엔진 내부 지표는 이 경로가 유일하다.
   mysqld-exporter:

@@ -16,27 +16,7 @@
     "to": "now"
   },
   "templating": {
-    "list": [
-      {
-        "name": "db",
-        "label": "DB",
-        "type": "query",
-        "hide": 2,
-        "refresh": 2,
-        "sort": 1,
-        "includeAll": false,
-        "multi": false,
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "definition": "label_values(aws_rds_cpuutilization_average, dimension_DBInstanceIdentifier)",
-        "query": {
-          "query": "label_values(aws_rds_cpuutilization_average, dimension_DBInstanceIdentifier)",
-          "refId": "StandardVariableQuery"
-        }
-      }
-    ]
+    "list": []
   },
   "annotations": {
     "list": [
@@ -404,7 +384,7 @@
     {
       "type": "timeseries",
       "title": "느린 쿼리 수 (분당)",
-      "description": "1초를 넘긴 쿼리 수다(운영 RDS 기준). 쿼리 원문은 그래프의 점을 누르면 \"4. RDB 느린 쿼리 원문\" 대시보드가 그 시각까지의 범위로 열린다",
+      "description": "1초를 넘긴 쿼리 수다(운영 RDS 기준). 쿼리 원문은 CloudWatch Logs 의 slowquery 로그에서 본다",
       "gridPos": {
         "x": 18,
         "y": 1,
@@ -426,14 +406,7 @@
             "thresholdsStyle": {
               "mode": "off"
             }
-          },
-          "links": [
-            {
-              "title": "이 시각까지의 느린 쿼리 원문 보기",
-              "url": "/d/lc-rdb-slowquery?orgId=1&from=${__from}&to=${__value.time}&var-db=${db}",
-              "targetBlank": false
-            }
-          ]
+          }
         },
         "overrides": []
       },
@@ -462,13 +435,48 @@
       "id": 7
     },
     {
+      "id": 14,
+      "type": "logs",
+      "title": "느린 쿼리 원문 (RDS 슬로우 쿼리 로그)",
+      "description": "RDS 슬로우 쿼리 로그다. 1초를 넘긴 쿼리가 최신순으로 쌓이고, 한 건에 실행 시간(Query_time), 읽은 행 수(Rows_examined), SQL 문장이 들어 있다. 모니터링 서버의 수집기가 CloudWatch Logs 에서 1분마다 가져와 Loki 에 넣으므로, 쿼리가 일어난 뒤 몇 분 늦게 보인다. 보는 시간 범위를 위 그래프와 함께 좁히면 그 구간의 쿼리만 남는다",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{job=\"rds-slowquery\"}",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "prettifyLogMessage": false
+      }
+    },
+    {
       "type": "row",
       "title": "쿼리와 잠금",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 18,
         "w": 24,
         "h": 1
       },
@@ -480,7 +488,7 @@
       "description": "MySQL 이 처리한 초당 쿼리 수다",
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 19,
         "w": 12,
         "h": 8
       },
@@ -529,7 +537,7 @@
       "description": "다른 트랜잭션이 잡은 행을 기다린 횟수와 평균 시간(오른쪽 축), 지금 기다리는 수다. 0 이 정상이다",
       "gridPos": {
         "x": 12,
-        "y": 10,
+        "y": 19,
         "w": 12,
         "h": 8
       },
@@ -618,7 +626,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 27,
         "w": 24,
         "h": 1
       },
@@ -630,7 +638,7 @@
       "description": "붉은 선 64MiB 아래로 15분 넘게 머물면 경보가 울린다. 10분 남짓 늦다. 경보: RdsFreeableMemoryLow",
       "gridPos": {
         "x": 0,
-        "y": 19,
+        "y": 28,
         "w": 12,
         "h": 8
       },
@@ -681,7 +689,7 @@
         {
           "refId": "A",
           "expr": "aws_rds_freeable_memory_average",
-          "legendFormat": "{{dimension_DBInstanceIdentifier}}",
+          "legendFormat": "{{dbinstance_identifier}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -749,7 +757,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 19,
+        "y": 28,
         "w": 12,
         "h": 8
       },

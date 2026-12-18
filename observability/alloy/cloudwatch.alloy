@@ -1,0 +1,57 @@
+// 모니터링 서버만 읽는 설정이다. RDS 슬로우 쿼리 로그를 CloudWatch Logs 에서 가져와 Loki 에 넣는다(lc-infra #27).
+// 대시보드의 느린 쿼리 원문 패널은 Loki 를 읽는다. 로그는 CloudWatch 에 올라온 뒤 이 수집기가 조회하므로 몇 분 늦다.
+//
+// otelcol.receiver.awscloudwatch 는 실험 단계라 Alloy 를 --stability.level=experimental 로 띄워야 한다.
+// 자격증명은 모니터링 인스턴스의 역할에서 온다(modules/compute/iam.tf).
+// 로그 그룹은 DB_ENDPOINT(포트 없는 호스트 이름, 예: lunchcatch-lt-db.xxxx.ap-northeast-2.rds.amazonaws.com)의 첫 마디인 DB 식별자로 정한다.
+
+otelcol.receiver.awscloudwatch "rds_slowquery" {
+	region = sys.env("AWS_REGION")
+
+	logs {
+		poll_interval = "1m"
+
+		groups {
+			named {
+				group_name = "/aws/rds/instance/" + string.split(sys.env("DB_ENDPOINT"), ".")[0] + "/slowquery"
+			}
+		}
+	}
+
+	output {
+		logs = [otelcol.exporter.loki.rds_slowquery.input]
+	}
+}
+
+otelcol.exporter.loki "rds_slowquery" {
+	forward_to = [loki.process.rds_slowquery.receiver]
+}
+
+// 로그 줄마다 라벨이 없으면 Loki 가 받지 않는다. 슬로우 로그는 DB 하나라 라벨 값이 늘지 않는다
+loki.process "rds_slowquery" {
+	// otelcol.exporter.loki 는 로그 한 건을 {"body": "..."} 모양의 JSON 으로 감싼다. 본문만 꺼내 원문 그대로 저장한다
+	stage.json {
+		expressions = {
+			body = "body",
+		}
+	}
+
+	stage.output {
+		source = "body"
+	}
+
+	stage.static_labels {
+		values = {
+			job = "rds-slowquery",
+			db  = string.split(sys.env("DB_ENDPOINT"), ".")[0],
+		}
+	}
+
+	forward_to = [loki.write.rds_slowquery.receiver]
+}
+
+loki.write "rds_slowquery" {
+	endpoint {
+		url = "http://" + sys.env("LOKI_ENDPOINT") + ":3100/loki/api/v1/push"
+	}
+}
