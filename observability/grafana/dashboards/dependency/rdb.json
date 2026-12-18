@@ -404,7 +404,7 @@
     {
       "type": "timeseries",
       "title": "느린 쿼리 수 (분당)",
-      "description": "1초를 넘긴 쿼리 수다(운영 RDS 기준). 쿼리 원문은 아래 \"느린 쿼리 원문\" 패널에서 본다. 그래프의 점을 누르면 그 시각까지의 원문으로 시간 범위를 좁혀 연다",
+      "description": "1초를 넘긴 쿼리 수다(운영 RDS 기준). 쿼리 원문은 그래프의 점을 누르면 그 시각까지의 원문 패널이 열린다(아래 접힌 \"느린 쿼리 원문\" 행에도 있다)",
       "gridPos": {
         "x": 18,
         "y": 1,
@@ -430,7 +430,7 @@
           "links": [
             {
               "title": "이 시각까지의 느린 쿼리 원문 보기",
-              "url": "/d/lc-rdb/1-rdb?orgId=1&from=${__from}&to=${__value.time}&var-db=${db}",
+              "url": "/d/lc-rdb/1-rdb?orgId=1&viewPanel=14&from=${__from}&to=${__value.time}&var-db=${db}",
               "targetBlank": false
             }
           ]
@@ -464,60 +464,61 @@
     {
       "type": "row",
       "title": "느린 쿼리 원문 (CloudWatch Logs)",
-      "collapsed": false,
+      "collapsed": true,
       "gridPos": {
         "x": 0,
         "y": 9,
         "w": 24,
         "h": 1
       },
-      "panels": [],
-      "id": 904
-    },
-    {
-      "type": "logs",
-      "title": "느린 쿼리 원문",
-      "description": "RDS 슬로우 쿼리 로그다. 1초를 넘긴 쿼리를 최신순으로 100개까지 보인다. 한 건에 실행 시간(Query_time), 읽은 행 수(Rows_examined), SQL 문장이 들어 있다. CloudWatch Logs 에 올라오는 데 몇 분 걸린다. 위의 느린 쿼리 수 그래프에서 튄 시각으로 시간 범위를 좁혀 본다",
-      "gridPos": {
-        "x": 0,
-        "y": 10,
-        "w": 24,
-        "h": 10
-      },
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
-      },
-      "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "prettifyLogMessage": false,
-        "enableLogDetails": true,
-        "sortOrder": "Descending",
-        "dedupStrategy": "none"
-      },
-      "targets": [
+      "panels": [
         {
-          "refId": "A",
-          "queryMode": "Logs",
-          "region": "default",
-          "id": "",
-          "queryLanguage": "CWLI",
-          "expression": "fields @timestamp, @message | sort @timestamp desc | limit 100",
-          "logGroups": [
-            {
-              "arn": "/aws/rds/instance/$db/slowquery",
-              "name": "/aws/rds/instance/$db/slowquery"
-            }
-          ],
-          "statsGroups": [],
+          "type": "logs",
+          "title": "느린 쿼리 원문",
+          "description": "RDS 슬로우 쿼리 로그다. 1초를 넘긴 쿼리를 최신순으로 100개까지 보인다. 한 건에 실행 시간(Query_time), 읽은 행 수(Rows_examined), SQL 문장이 들어 있다. CloudWatch Logs 에 올라오는 데 몇 분 걸린다. 느린 쿼리 수 그래프의 점을 눌러 그 시각까지로 좁혀 연다",
+          "gridPos": {
+            "x": 0,
+            "y": 10,
+            "w": 24,
+            "h": 10
+          },
           "datasource": {
             "type": "cloudwatch",
             "uid": "cloudwatch"
-          }
+          },
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "prettifyLogMessage": false,
+            "enableLogDetails": true,
+            "sortOrder": "Descending",
+            "dedupStrategy": "none"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "queryMode": "Logs",
+              "region": "default",
+              "id": "",
+              "queryLanguage": "CWLI",
+              "expression": "fields @timestamp, @message | sort @timestamp desc | limit 100",
+              "logGroups": [
+                {
+                  "arn": "/aws/rds/instance/$db/slowquery",
+                  "name": "/aws/rds/instance/$db/slowquery"
+                }
+              ],
+              "statsGroups": [],
+              "datasource": {
+                "type": "cloudwatch",
+                "uid": "cloudwatch"
+              }
+            }
+          ],
+          "id": 14
         }
       ],
-      "id": 14
+      "id": 904
     },
     {
       "type": "row",
@@ -526,7 +527,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 20,
+        "y": 10,
         "w": 24,
         "h": 1
       },
@@ -538,7 +539,7 @@
       "description": "MySQL 이 처리한 초당 쿼리 수다",
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 11,
         "w": 12,
         "h": 8
       },
@@ -587,7 +588,7 @@
       "description": "다른 트랜잭션이 잡은 행을 기다린 횟수와 평균 시간(오른쪽 축), 지금 기다리는 수다. 0 이 정상이다",
       "gridPos": {
         "x": 12,
-        "y": 21,
+        "y": 11,
         "w": 12,
         "h": 8
       },
@@ -676,7 +677,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 19,
         "w": 24,
         "h": 1
       },
@@ -688,7 +689,7 @@
       "description": "붉은 선 64MiB 아래로 15분 넘게 머물면 경보가 울린다. 10분 남짓 늦다. 경보: RdsFreeableMemoryLow",
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 20,
         "w": 12,
         "h": 8
       },
@@ -807,7 +808,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 30,
+        "y": 20,
         "w": 12,
         "h": 8
       },
