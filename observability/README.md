@@ -216,7 +216,7 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 | `domain/billing.json` | 3. 도메인 | 2. 정산 | 결제 승인, 재조회, 웹훅, PG 대사, 노출 차감 |
 | `domain/analytics.json` | 3. 도메인 | 3. 분석 | 일 집계, 정합성, 퍼널 이벤트 |
 | `runtime/app-jvm.json` | 4. 런타임 | 애플리케이션 서버 자원 | 첫 행에 톰캣 스레드와 기다리는 요청, DB 커넥션 풀, CPU, GC 뒤에 남은 힙, GC 멈춤. 아래에 커넥션 얻기와 트랜잭션 시간, 힙과 힙 밖 메모리, 열린 파일, 모든 스레드. 서버 종류(`job`)를 고른다 |
-| `dependency/rdb.json` | 5. 의존 시스템 | 1. RDB | MySQL(RDS)의 CPU, 연결 수, 거절한 연결 수, 느린 쿼리, 느린 쿼리 원문(RDS 슬로우 쿼리 로그를 Loki 로 모은 것), 쿼리, 행 잠금 대기, 여유 메모리, 남은 저장 공간 |
+| `dependency/rdb.json` | 5. 의존 시스템 | 1. RDB | MySQL(RDS)의 CPU, 연결 수, 거절한 연결 수, 느린 쿼리(점을 누르면 Loki 탐색 화면에서 RDS 슬로우 쿼리 로그 원문), 쿼리, 행 잠금 대기, 여유 메모리, 남은 저장 공간 |
 | `dependency/in-memory-db.json` | 5. 의존 시스템 | 2. 인메모리 DB | Valkey(ElastiCache)의 명령 지연, 엔진 CPU, 메모리, 메모리가 차서 거절한 쓰기, 명령 수, 연결 수. 캐시 히트율은 그 캐시를 쓰는 도메인 대시보드가 갖는다 |
 | `dependency/external.json` | 5. 의존 시스템 | 3. 외부 연동 | 외부 HTTP 호출과 AWS SDK 호출의 호출 수, 실패율, p99 |
 | `infra/hosts.json` | 6. 인프라 | 1. 호스트 | 기계마다 CPU, 메모리, 코어당 부하, 디스크, 빌려 쓴 CPU 크레딧, 컨테이너별 CPU 와 메모리, 컨테이너 재시작 |

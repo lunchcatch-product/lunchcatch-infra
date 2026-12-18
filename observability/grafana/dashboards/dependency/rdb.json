@@ -384,7 +384,7 @@
     {
       "type": "timeseries",
       "title": "느린 쿼리 수 (분당)",
-      "description": "1초를 넘긴 쿼리 수다(운영 RDS 기준). 쿼리 원문은 CloudWatch Logs 의 slowquery 로그에서 본다",
+      "description": "1초를 넘긴 쿼리 수다(운영 RDS 기준). 쿼리 원문은 그래프의 점을 누르면 Loki 탐색 화면이 그 시각까지의 범위로 열린다. RDS 슬로우 쿼리 로그를 CloudWatch Logs 에서 Loki 로 모은 것이라 몇 분 늦게 보인다",
       "gridPos": {
         "x": 18,
         "y": 1,
@@ -406,7 +406,14 @@
             "thresholdsStyle": {
               "mode": "off"
             }
-          }
+          },
+          "links": [
+            {
+              "title": "이 시각까지의 느린 쿼리 원문 (Loki)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bjob%3D%5C%22rds-slowquery%5C%22%7D%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__value.time}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": []
       },
@@ -435,48 +442,13 @@
       "id": 7
     },
     {
-      "id": 14,
-      "type": "logs",
-      "title": "느린 쿼리 원문 (RDS 슬로우 쿼리 로그)",
-      "description": "RDS 슬로우 쿼리 로그다. 1초를 넘긴 쿼리가 최신순으로 쌓이고, 한 건에 실행 시간(Query_time), 읽은 행 수(Rows_examined), SQL 문장이 들어 있다. 모니터링 서버의 수집기가 CloudWatch Logs 에서 1분마다 가져와 Loki 에 넣으므로, 쿼리가 일어난 뒤 몇 분 늦게 보인다. 보는 시간 범위를 위 그래프와 함께 좁히면 그 구간의 쿼리만 남는다",
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 9,
-        "w": 24,
-        "h": 9
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "expr": "{job=\"rds-slowquery\"}",
-          "queryType": "range"
-        }
-      ],
-      "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "sortOrder": "Descending",
-        "enableLogDetails": true,
-        "dedupStrategy": "none",
-        "prettifyLogMessage": false
-      }
-    },
-    {
       "type": "row",
       "title": "쿼리와 잠금",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 9,
         "w": 24,
         "h": 1
       },
@@ -488,7 +460,7 @@
       "description": "MySQL 이 처리한 초당 쿼리 수다",
       "gridPos": {
         "x": 0,
-        "y": 19,
+        "y": 10,
         "w": 12,
         "h": 8
       },
@@ -537,7 +509,7 @@
       "description": "다른 트랜잭션이 잡은 행을 기다린 횟수와 평균 시간(오른쪽 축), 지금 기다리는 수다. 0 이 정상이다",
       "gridPos": {
         "x": 12,
-        "y": 19,
+        "y": 10,
         "w": 12,
         "h": 8
       },
@@ -626,7 +598,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 27,
+        "y": 18,
         "w": 24,
         "h": 1
       },
@@ -638,7 +610,7 @@
       "description": "붉은 선 64MiB 아래로 15분 넘게 머물면 경보가 울린다. 10분 남짓 늦다. 경보: RdsFreeableMemoryLow",
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 19,
         "w": 12,
         "h": 8
       },
@@ -757,7 +729,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 28,
+        "y": 19,
         "w": 12,
         "h": 8
       },
