@@ -16,7 +16,27 @@
     "to": "now"
   },
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "db",
+        "label": "DB",
+        "type": "query",
+        "hide": 2,
+        "refresh": 2,
+        "sort": 1,
+        "includeAll": false,
+        "multi": false,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(aws_rds_cpuutilization_average, dbinstance_identifier)",
+        "query": {
+          "query": "label_values(aws_rds_cpuutilization_average, dbinstance_identifier)",
+          "refId": "StandardVariableQuery"
+        }
+      }
+    ]
   },
   "annotations": {
     "list": [
@@ -384,7 +404,7 @@
     {
       "type": "timeseries",
       "title": "느린 쿼리 수 (분당)",
-      "description": "1초를 넘긴 쿼리 수다(운영 RDS 기준). 쿼리 원문은 CloudWatch Logs 의 slowquery 로그에서 본다",
+      "description": "1초를 넘긴 쿼리 수다(운영 RDS 기준). 쿼리 원문은 아래 \"느린 쿼리 원문\" 패널에서 본다",
       "gridPos": {
         "x": 18,
         "y": 1,
@@ -436,12 +456,70 @@
     },
     {
       "type": "row",
+      "title": "느린 쿼리 원문 (CloudWatch Logs)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [],
+      "id": 904
+    },
+    {
+      "type": "logs",
+      "title": "느린 쿼리 원문",
+      "description": "RDS 슬로우 쿼리 로그다. 1초를 넘긴 쿼리를 최신순으로 100개까지 보인다. 한 건에 실행 시간(Query_time), 읽은 행 수(Rows_examined), SQL 문장이 들어 있다. CloudWatch Logs 에 올라오는 데 몇 분 걸린다. 위의 느린 쿼리 수 그래프에서 튄 시각으로 시간 범위를 좁혀 본다",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryMode": "Logs",
+          "region": "default",
+          "id": "",
+          "queryLanguage": "CWLI",
+          "expression": "fields @timestamp, @message | sort @timestamp desc | limit 100",
+          "logGroups": [
+            {
+              "arn": "/aws/rds/instance/$db/slowquery",
+              "name": "/aws/rds/instance/$db/slowquery"
+            }
+          ],
+          "statsGroups": [],
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          }
+        }
+      ],
+      "id": 14
+    },
+    {
+      "type": "row",
       "title": "쿼리와 잠금",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 20,
         "w": 24,
         "h": 1
       },
@@ -453,7 +531,7 @@
       "description": "MySQL 이 처리한 초당 쿼리 수다",
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 21,
         "w": 12,
         "h": 8
       },
@@ -502,7 +580,7 @@
       "description": "다른 트랜잭션이 잡은 행을 기다린 횟수와 평균 시간(오른쪽 축), 지금 기다리는 수다. 0 이 정상이다",
       "gridPos": {
         "x": 12,
-        "y": 10,
+        "y": 21,
         "w": 12,
         "h": 8
       },
@@ -591,7 +669,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 29,
         "w": 24,
         "h": 1
       },
@@ -603,7 +681,7 @@
       "description": "붉은 선 64MiB 아래로 15분 넘게 머물면 경보가 울린다. 10분 남짓 늦다. 경보: RdsFreeableMemoryLow",
       "gridPos": {
         "x": 0,
-        "y": 19,
+        "y": 30,
         "w": 12,
         "h": 8
       },
@@ -722,7 +800,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 19,
+        "y": 30,
         "w": 12,
         "h": 8
       },

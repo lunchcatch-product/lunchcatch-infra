@@ -11,7 +11,7 @@ locals {
   # 역할별로 필요한 것이 달라 하나로 묶지 않는다
   instance_roles = {
     app        = "app. read parameters, access media bucket"
-    monitoring = "monitoring. read parameters and CloudWatch metrics"
+    monitoring = "monitoring. read parameters, CloudWatch metrics and the RDS slow query log"
     batch      = "batch. read parameters"
     loadtest   = "load test. read parameters"
   }
@@ -251,6 +251,38 @@ resource "aws_iam_role_policy" "cloudwatch_read" {
   name   = "cloudwatch-read"
   role   = aws_iam_role.instance["monitoring"].id
   policy = data.aws_iam_policy_document.cloudwatch_read.json
+}
+
+/*
+ * Grafana 의 CloudWatch 데이터 소스가 RDS 슬로우 쿼리 로그를 Logs Insights 로 조회한다(RDB 대시보드의 느린 쿼리 원문 패널).
+ * 로그 그룹 이름은 modules/data/rds.tf 의 aws_cloudwatch_log_group.rds_slowquery 와 같은 규칙이다.
+ *
+ * 로그 그룹 목록 조회(DescribeLogGroups)와 질의 결과 조회와 중단(GetQueryResults, StopQuery)은
+ * 리소스로 좁힐 수 없어 모두 허용한다. 질의를 시작하고 필드를 읽는 권한만 슬로우 쿼리 로그 그룹으로 좁힌다.
+ * 다른 로그 그룹은 시작할 수 없어 앱 로그의 내용은 이 역할로 읽히지 않는다.
+ */
+data "aws_iam_policy_document" "slowquery_logs_read" {
+  statement {
+    effect    = "Allow"
+    actions   = ["logs:DescribeLogGroups", "logs:GetQueryResults", "logs:StopQuery"]
+    resources = ["*"]
+  }
+
+  statement {
+    effect  = "Allow"
+    actions = ["logs:StartQuery", "logs:GetLogGroupFields", "logs:GetLogEvents"]
+
+    resources = [
+      "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/rds/instance/${var.project}-db/slowquery",
+      "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/rds/instance/${var.project}-db/slowquery:*",
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "slowquery_logs_read" {
+  name   = "slowquery-logs-read"
+  role   = aws_iam_role.instance["monitoring"].id
+  policy = data.aws_iam_policy_document.slowquery_logs_read.json
 }
 
 /*
