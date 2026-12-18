@@ -404,7 +404,7 @@
     {
       "type": "timeseries",
       "title": "느린 쿼리 수 (분당)",
-      "description": "1초를 넘긴 쿼리 수다(운영 RDS 기준). 쿼리 원문은 아래 \"느린 쿼리 원문\" 패널에서 본다",
+      "description": "1초를 넘긴 쿼리 수다(운영 RDS 기준). 쿼리 원문은 아래 \"느린 쿼리 원문\" 패널에서 본다. 그래프의 점을 누르면 그 시각까지의 원문으로 시간 범위를 좁혀 연다",
       "gridPos": {
         "x": 18,
         "y": 1,
@@ -426,7 +426,14 @@
             "thresholdsStyle": {
               "mode": "off"
             }
-          }
+          },
+          "links": [
+            {
+              "title": "이 시각까지의 느린 쿼리 원문 보기",
+              "url": "/d/lc-rdb/1-rdb?orgId=1&from=${__from}&to=${__value.time}&var-db=${db}",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
