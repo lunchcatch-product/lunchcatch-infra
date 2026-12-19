@@ -29,6 +29,10 @@ datasources:
           datasourceUid: tempo
           matcherRegex: '"trace_id":"(\w+)"'
           url: "$${__value.raw}"
+        - name: trace_id_line
+          datasourceUid: tempo
+          matcherRegex: 'trace_id=(\w+)'
+          url: "$${__value.raw}"
 
   # Pyroscope 는 부하 시험 환경에서만 뜬다. 운영에서는 이 데이터 소스를 고르면 연결 오류가 난다
   - name: Pyroscope
