@@ -188,7 +188,7 @@
       "type": "state-timeline",
       "id": 135,
       "title": "작업별 실패한 채 남은 구간",
-      "description": "빨강은 가장 최근 실행이 실패한 채 남은 동안이다. 다시 돌려 성공하면 초록이 된다. 짧은 주기의 작업은 아래 표로 본다. 경보: DailyBundleFailed, BatchExecutionFailed",
+      "description": "빨강은 가장 최근 실행이 실패한 채 남은 동안이다. 다시 돌려 성공하면 초록이 된다. 짧은 주기의 작업은 아래 표로 본다. 경보: DailyBundleFailed, BatchExecutionFailed. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "gridPos": {
         "h": 11,
         "w": 24,
@@ -236,7 +236,14 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "links": [
+            {
+              "title": "실패한 작업의 배치 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D%5C%22batch%5C%22%7D%20%7C~%20%5C%22event%3D%28BATCH_JOB_FAILED%7CBATCH_EXECUTION_RELEASED%7CBATCH_JOB_TAKEN_OVER%7CSCHEDULER_FAILED%29%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": [
           {
@@ -420,39 +427,6 @@
       ]
     },
     {
-      "type": "logs",
-      "title": "예약 작업의 실패와 이어받기 로그",
-      "description": "작업이 실패한 사유와, 멈춘 작업을 서버가 이어받은 기록이다",
-      "id": 7,
-      "gridPos": {
-        "h": 8,
-        "w": 24,
-        "x": 0,
-        "y": 12
-      },
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "sortOrder": "Descending",
-        "enableLogDetails": true
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "expr": "{container=~\"lunchcatch.*\", role=\"batch\"} |~ \"event=(BATCH_JOB_FAILED|BATCH_EXECUTION_RELEASED|BATCH_JOB_TAKEN_OVER|SCHEDULER_FAILED)\" | json | line_format \"{{.message}}\""
-        }
-      ],
-      "timeFrom": "24h"
-    },
-    {
       "type": "table",
       "id": 6,
       "title": "예약 작업별 마지막 성공과 실행 시간",
@@ -465,7 +439,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 20
+        "y": 12
       },
       "targets": [
         {
@@ -788,7 +762,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 22
       },
       "targets": [
         {
@@ -1052,7 +1026,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 39
+        "y": 31
       },
       "id": 1
     },
@@ -1060,7 +1034,7 @@
       "id": 114,
       "type": "timeseries",
       "title": "릴레이별 발행을 포기한 건수",
-      "description": "여러 번 실패해 발행을 포기한 건수다. 0 이 정상이다. 경보: RelayAbandoned",
+      "description": "여러 번 실패해 발행을 포기한 건수다. 0 이 정상이다. 경보: RelayAbandoned. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1069,7 +1043,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 40
+        "y": 32
       },
       "targets": [
         {
@@ -1101,7 +1075,14 @@
                 "value": null
               }
             ]
-          }
+          },
+          "links": [
+            {
+              "title": "배치 서버의 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D%5C%22batch%5C%22%7D%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": []
       },
@@ -1119,7 +1100,7 @@
       "id": 8,
       "type": "timeseries",
       "title": "릴레이별 가장 오래된 미발행 건의 대기 시간",
-      "description": "계속 늘면 릴레이가 멈췄거나 느리다. 붉은 점선은 기본 기준(5초)이다. 경보: RelayWaitHigh",
+      "description": "계속 늘면 릴레이가 멈췄거나 느리다. 붉은 점선은 기본 기준(5초)이다. 경보: RelayWaitHigh. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1128,7 +1109,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 40
+        "y": 32
       },
       "targets": [
         {
@@ -1178,7 +1159,14 @@
                 "value": null
               }
             ]
-          }
+          },
+          "links": [
+            {
+              "title": "배치 서버의 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D%5C%22batch%5C%22%7D%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": [
           {
@@ -1303,7 +1291,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 48
+        "y": 40
       },
       "targets": [
         {
@@ -1498,7 +1486,7 @@
       "id": 9,
       "type": "timeseries",
       "title": "릴레이별 미발행 건수",
-      "description": "아직 발행하지 않은 건수다. 정상일 때도 쌓이므로 밀렸는지는 대기 시간으로 본다",
+      "description": "아직 발행하지 않은 건수다. 정상일 때도 쌓이므로 밀렸는지는 대기 시간으로 본다. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1507,7 +1495,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 57
+        "y": 49
       },
       "targets": [
         {
@@ -1539,7 +1527,14 @@
                 "value": null
               }
             ]
-          }
+          },
+          "links": [
+            {
+              "title": "배치 서버의 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D%5C%22batch%5C%22%7D%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": []
       },
@@ -1591,7 +1586,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 57
+        "y": 49
       },
       "id": 2
     },
@@ -1604,7 +1599,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 65
+        "y": 57
       },
       "id": 3
     },
@@ -1621,7 +1616,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 66
+        "y": 58
       },
       "targets": [
         {
@@ -1967,7 +1962,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 75
+        "y": 67
       },
       "fieldConfig": {
         "defaults": {

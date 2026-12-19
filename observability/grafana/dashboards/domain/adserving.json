@@ -170,7 +170,7 @@
       "id": 17,
       "type": "timeseries",
       "title": "노출 유실률",
-      "description": "받은 노출 요청 가운데 저장하지 못한 비율이다. 무효와 중복 노출도 센다. 붉은 선은 목표 1% 다. 경보: AdservingImpressionLossHigh",
+      "description": "받은 노출 요청 가운데 저장하지 못한 비율이다. 무효와 중복 노출도 센다. 붉은 선은 목표 1% 다. 경보: AdservingImpressionLossHigh. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -206,7 +206,14 @@
                 "value": 0.01
               }
             ]
-          }
+          },
+          "links": [
+            {
+              "title": "관련 광고 서빙 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D~%5C%22app%7Cbatch%5C%22%7D%20%7C~%20%5C%22event%3DADSERVING_%5C%22%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": []
       },
@@ -236,7 +243,7 @@
     {
       "type": "timeseries",
       "title": "serve 기록 읽기, 쓰기 실패 (분당)",
-      "description": "Valkey 의 serve 기록을 쓰거나 읽지 못한 횟수다. 그동안의 노출은 과금되지 않는다. 0 이 정상이다. 경보: AdservingCacheBypass",
+      "description": "Valkey 의 serve 기록을 쓰거나 읽지 못한 횟수다. 그동안의 노출은 과금되지 않는다. 0 이 정상이다. 경보: AdservingCacheBypass. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "id": 24,
       "gridPos": {
         "h": 8,
@@ -256,7 +263,14 @@
             "lineWidth": 1,
             "fillOpacity": 6,
             "showPoints": "never"
-          }
+          },
+          "links": [
+            {
+              "title": "관련 광고 서빙 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D~%5C%22app%7Cbatch%5C%22%7D%20%7C~%20%5C%22event%3DADSERVING_%5C%22%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": [
           {
@@ -302,14 +316,21 @@
     {
       "type": "timeseries",
       "title": "정산하지 못하고 남은 노출 수 (누적)",
-      "description": "마감 지남은 이제 과금할 수 없는 노출이고, 릴레이가 포기함은 그날 안에 되살려야 과금되는 노출이다. 경보: AdservingImpressionExpired, RelayAbandoned",
+      "description": "마감 지남은 이제 과금할 수 없는 노출이고, 릴레이가 포기함은 그날 안에 되살려야 과금되는 노출이다. 경보: AdservingImpressionExpired, RelayAbandoned. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "links": [
+            {
+              "title": "관련 광고 서빙 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D~%5C%22app%7Cbatch%5C%22%7D%20%7C~%20%5C%22event%3DADSERVING_%5C%22%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": [
           {
@@ -656,7 +677,7 @@
     {
       "type": "timeseries",
       "title": "무효 노출 수 (분당)",
-      "description": "무효 노출은 과금되지 않는다. 만료되거나 없는 카드가 늘면 serve 기록 읽기, 쓰기 실패를 먼저 본다. 실패가 없으면 카드를 받고 30분이 지나 본 것이거나 조작된 요청이다. 다른 회원의 카드는 클라이언트 버그이거나 조작된 요청이다",
+      "description": "무효 노출은 과금되지 않는다. 만료되거나 없는 카드가 늘면 serve 기록 읽기, 쓰기 실패를 먼저 본다. 실패가 없으면 카드를 받고 30분이 지나 본 것이거나 조작된 요청이다. 다른 회원의 카드는 클라이언트 버그이거나 조작된 요청이다. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "gridPos": {
         "h": 8,
         "w": 6,
@@ -675,7 +696,14 @@
             "lineWidth": 1,
             "fillOpacity": 6,
             "showPoints": "never"
-          }
+          },
+          "links": [
+            {
+              "title": "관련 광고 서빙 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D~%5C%22app%7Cbatch%5C%22%7D%20%7C~%20%5C%22event%3DADSERVING_%5C%22%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": [
           {
@@ -758,7 +786,7 @@
     {
       "type": "timeseries",
       "title": "저장하지 못한 노출 수 (분당)",
-      "description": "대기열이 차서 버렸거나 DB 에 끝내 쓰지 못해 잃은 노출이다. 0 이 정상이다",
+      "description": "대기열이 차서 버렸거나 DB 에 끝내 쓰지 못해 잃은 노출이다. 0 이 정상이다. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -779,7 +807,14 @@
             "thresholdsStyle": {
               "mode": "off"
             }
-          }
+          },
+          "links": [
+            {
+              "title": "관련 광고 서빙 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D~%5C%22app%7Cbatch%5C%22%7D%20%7C~%20%5C%22event%3DADSERVING_%5C%22%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": []
       },
@@ -842,7 +877,7 @@
     {
       "type": "timeseries",
       "title": "DB 저장에 실패한 노출 묶음 수 (분당)",
-      "description": "실패한 묶음은 다시 저장하므로 아직 잃은 것이 아니다. 0 이 정상이고, 늘면 DB 를 본다",
+      "description": "실패한 묶음은 다시 저장하므로 아직 잃은 것이 아니다. 0 이 정상이고, 늘면 DB 를 본다. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -863,7 +898,14 @@
             "thresholdsStyle": {
               "mode": "off"
             }
-          }
+          },
+          "links": [
+            {
+              "title": "관련 광고 서빙 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D~%5C%22app%7Cbatch%5C%22%7D%20%7C~%20%5C%22event%3DADSERVING_%5C%22%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": []
       },
@@ -931,7 +973,7 @@
       "id": 22,
       "type": "timeseries",
       "title": "노출 정산 실패 (분당)",
-      "description": "정산 실행이 통째로 실패한 횟수와, 실행 안에서 정산하지 못한 노출 수다. 둘 다 다시 시도한다. 0 이 정상이다. 경보: AdservingDispatchError",
+      "description": "정산 실행이 통째로 실패한 횟수와, 실행 안에서 정산하지 못한 노출 수다. 둘 다 다시 시도한다. 0 이 정상이다. 경보: AdservingDispatchError. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -950,7 +992,14 @@
             "fillOpacity": 6,
             "showPoints": "never"
           },
-          "min": 0
+          "min": 0,
+          "links": [
+            {
+              "title": "관련 광고 서빙 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D~%5C%22app%7Cbatch%5C%22%7D%20%7C~%20%5C%22event%3DADSERVING_%5C%22%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": [
           {
@@ -1174,7 +1223,7 @@
     {
       "type": "timeseries",
       "title": "캠페인 예산을 읽지 못한 횟수 (최근 15분)",
-      "description": "정산에서 그날 예산을 읽지 못한 횟수다. 이전 값을 쓰고, 이전 값도 없으면 예산 제한 없이 피드에 나간다. 경보: AdservingBudgetUnavailable",
+      "description": "정산에서 그날 예산을 읽지 못한 횟수다. 이전 값을 쓰고, 이전 값도 없으면 예산 제한 없이 피드에 나간다. 경보: AdservingBudgetUnavailable. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "id": 3,
       "gridPos": {
         "h": 8,
@@ -1194,7 +1243,14 @@
             "lineWidth": 1,
             "fillOpacity": 6,
             "showPoints": "never"
-          }
+          },
+          "links": [
+            {
+              "title": "관련 광고 서빙 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D~%5C%22app%7Cbatch%5C%22%7D%20%7C~%20%5C%22event%3DADSERVING_%5C%22%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": []
       },
@@ -1224,7 +1280,7 @@
     {
       "type": "timeseries",
       "title": "캐시 장애로 피드 규칙을 건너뛴 횟수 (분당)",
-      "description": "Valkey 를 읽거나 쓰지 못해 적용하지 못한 규칙이다. 0 이 정상이다. 명령 하나가 실패해도 여러 규칙이 함께 오른다. 경보: AdservingCacheBypass",
+      "description": "Valkey 를 읽거나 쓰지 못해 적용하지 못한 규칙이다. 0 이 정상이다. 명령 하나가 실패해도 여러 규칙이 함께 오른다. 경보: AdservingCacheBypass. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "id": 2,
       "gridPos": {
         "h": 8,
@@ -1244,7 +1300,14 @@
             "lineWidth": 1,
             "fillOpacity": 6,
             "showPoints": "never"
-          }
+          },
+          "links": [
+            {
+              "title": "관련 광고 서빙 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D~%5C%22app%7Cbatch%5C%22%7D%20%7C~%20%5C%22event%3DADSERVING_%5C%22%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": [
           {
@@ -1438,7 +1501,7 @@
       "id": 18,
       "type": "timeseries",
       "title": "서빙 로그 유실률",
-      "description": "내려준 카드 가운데 서빙 로그를 저장하지 못한 비율이다. 붉은 선은 목표 1% 다. 경보: AdservingServeLogLossHigh",
+      "description": "내려준 카드 가운데 서빙 로그를 저장하지 못한 비율이다. 붉은 선은 목표 1% 다. 경보: AdservingServeLogLossHigh. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1474,7 +1537,14 @@
                 "value": 0.01
               }
             ]
-          }
+          },
+          "links": [
+            {
+              "title": "관련 광고 서빙 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D~%5C%22app%7Cbatch%5C%22%7D%20%7C~%20%5C%22event%3DADSERVING_%5C%22%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": []
       },
@@ -1504,7 +1574,7 @@
     {
       "type": "timeseries",
       "title": "저장하지 못한 서빙 로그와 첫 접속 위치 수 (분당)",
-      "description": "버림은 대기열이 차서, 저장 실패는 DB 에 쓰지 못해 잃은 것이다. 0 이 정상이다. 경보: AdservingFeedVisitWriteFailed",
+      "description": "버림은 대기열이 차서, 저장 실패는 DB 에 쓰지 못해 잃은 것이다. 0 이 정상이다. 경보: AdservingFeedVisitWriteFailed. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "id": 6,
       "gridPos": {
         "h": 9,
@@ -1524,7 +1594,14 @@
             "lineWidth": 1,
             "fillOpacity": 6,
             "showPoints": "never"
-          }
+          },
+          "links": [
+            {
+              "title": "관련 광고 서빙 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D~%5C%22app%7Cbatch%5C%22%7D%20%7C~%20%5C%22event%3DADSERVING_%5C%22%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": []
       },
@@ -1595,7 +1672,7 @@
     {
       "type": "timeseries",
       "title": "캠페인이 어긋난 노출 수 (분당)",
-      "description": "요청의 캠페인이 serve 기록과 다른 노출이다. 클라이언트 버그이거나 조작된 요청이다. 과금은 serve 기록으로 판정해 영향이 없다",
+      "description": "요청의 캠페인이 serve 기록과 다른 노출이다. 클라이언트 버그이거나 조작된 요청이다. 과금은 serve 기록으로 판정해 영향이 없다. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
       "id": 8,
       "gridPos": {
         "h": 9,
@@ -1615,7 +1692,14 @@
             "lineWidth": 1,
             "fillOpacity": 6,
             "showPoints": "never"
-          }
+          },
+          "links": [
+            {
+              "title": "관련 광고 서빙 경고와 오류 로그 (Explore, 보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D~%5C%22app%7Cbatch%5C%22%7D%20%7C~%20%5C%22event%3DADSERVING_%5C%22%20%7C%20json%20%7C%20level%3D~%5C%22WARN%7CERROR%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": true
+            }
+          ]
         },
         "overrides": []
       },
@@ -1639,51 +1723,6 @@
             "type": "prometheus",
             "uid": "prometheus"
           }
-        }
-      ]
-    },
-    {
-      "type": "row",
-      "title": "경고와 오류 로그",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 62
-      },
-      "panels": [],
-      "id": 205
-    },
-    {
-      "type": "logs",
-      "title": "광고 서빙 경고와 오류 로그",
-      "description": "광고 서빙의 WARN 과 ERROR 로그다. 스택 트레이스는 Explore 에서 쿼리의 line_format 을 지우고 본다",
-      "id": 10,
-      "gridPos": {
-        "h": 10,
-        "w": 24,
-        "x": 0,
-        "y": 63
-      },
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "sortOrder": "Descending",
-        "enableLogDetails": true
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "expr": "{container=~\"lunchcatch.*\", role=~\"app|batch\"} |~ \"event=ADSERVING_\" | json | level=~\"WARN|ERROR\" | line_format \"{{.message}}\""
         }
       ]
     }
