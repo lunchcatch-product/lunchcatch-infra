@@ -188,7 +188,7 @@
       "type": "state-timeline",
       "id": 135,
       "title": "작업별 실패한 채 남은 구간",
-      "description": "빨강은 가장 최근 실행이 실패한 채 남은 동안이다. 다시 돌려 성공하면 초록이 된다. 짧은 주기의 작업은 아래 표로 본다. 경보: DailyBundleFailed, BatchExecutionFailed. 점을 누르면 관련 로그가 Explore 에서 보고 있는 구간으로 열린다",
+      "description": "빨강은 가장 최근 실행이 실패한 채 남은 동안이다. 다시 돌려 성공하면 초록이 된다. 짧은 주기의 작업은 아래 표로 본다. 경보: DailyBundleFailed, BatchExecutionFailed. 점을 누르면 관련 로그가 Explore 에서 최근 24시간 구간으로 열린다",
       "gridPos": {
         "h": 11,
         "w": 24,
@@ -239,8 +239,8 @@
           },
           "links": [
             {
-              "title": "실패한 작업의 배치 로그 (Explore, 보고 있는 구간)",
-              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D%5C%22batch%5C%22%7D%20%7C~%20%5C%22event%3D%28BATCH_JOB_FAILED%7CBATCH_EXECUTION_RELEASED%7CBATCH_JOB_TAKEN_OVER%7CSCHEDULER_FAILED%29%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "title": "실패한 작업의 배치 로그 (Explore, 최근 24시간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bcontainer%3D~%5C%22lunchcatch.%2A%5C%22%2C%20role%3D%5C%22batch%5C%22%7D%20%7C~%20%5C%22event%3D%28BATCH_JOB_FAILED%7CBATCH_EXECUTION_RELEASED%7CBATCH_JOB_TAKEN_OVER%7CSCHEDULER_FAILED%29%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-24h%22%2C%22to%22%3A%22now%22%7D%7D%7D",
               "targetBlank": true
             }
           ]
