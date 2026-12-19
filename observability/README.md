@@ -223,7 +223,7 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 | `infra/monitoring.json` | 6. 인프라 | 2. 모니터링 상태 | API 서버와 배치 서버의 지표 수집 시간과 수집 실패 횟수, 모니터링 구성 요소(Prometheus, Alertmanager, Loki, Alloy, 익스포터)의 수집 상태, 규칙 평가 실패 |
 | `test/loadtest.json` | 7. 테스트 | 부하 시험 | k6 가 보낸 것과 목표 부하를 다 보냈는지 |
 
-**실패와 유실을 보여 주는 패널은 점을 누르면 원인 로그가 Explore 의 Loki 에 열린다.** 광고 서빙, 백그라운드, API 의 5xx 와 처리 시간, 호스트의 컨테이너 재시작 패널이 그렇다. 쿼리는 보고 있는 시간 범위에 맞춰 열리고, 질의는 패널마다 다르다. 로그 패널은 두지 않는다. Explore 는 Viewer 권한으로 열 수 없다.
+**실패와 유실을 보여 주는 패널은 점을 누르면 원인 로그가 Explore 의 Loki 에 열린다.** 광고 서빙, 백그라운드, API 의 5xx 와 처리 시간, 호스트의 컨테이너 재시작 패널이 그렇다. 쿼리는 보고 있는 시간 범위에 맞춰 열리고, 질의는 패널마다 다르다. 로그 패널은 두지 않는다. 열린 로그 줄에는 `stack_trace` 를 빼 짧게 보이게 하고, 스택 트레이스는 그 줄을 눌러 여는 상세 영역의 `Parsed fields` 에서 `at ...` 줄마다 나뉘어 보인다. 필드가 많으면 상세 영역의 검색칸에 `stack_trace` 를 넣어 찾는다. Explore 는 Viewer 권한으로 열 수 없다.
 
 **모든 대시보드에 배포 주석을 건다.** 앱과 배치 프로세스가 뜬 시각에 세로 선을 긋고, 앱 지표의 `version` 꼬리표(배포가 넘기는 `APP_VERSION`)를 적는다. 배포 직후 지표가 바뀌었는지 그 선과 견준다. `version` 꼬리표는 lc-backend 가 지표에 다는 것이라(`management.metrics.tags.version`), 그 설정이 든 이미지부터 버전이 찍힌다. 그 전 이미지는 기동 시각만 찍히고 버전이 빈다.
 
