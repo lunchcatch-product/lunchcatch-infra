@@ -153,7 +153,7 @@ Caddy 와 EIP 가 사라지고 ALB 경로로 넘어간다. 그때는 Google 로�
 `https://grafana.<도메인>` 이다. ALB 가 Google 로 인증을 끝낸 뒤에만 뒤로 넘긴다.
 Grafana 의 3000 은 여전히 안 열린다. `SG-mon` 에 ALB 출처로만 규칙이 하나 생길 뿐이다.
 
-팀원은 Grafana 계정을 따로 만들지 않는다. ALB 가 넘겨준 이메일로 Viewer 가 자동 생성된다.
+팀원은 Grafana 계정을 따로 만들지 않는다. ALB 가 넘겨준 이메일로 Editor 가 자동 생성된다. Viewer 는 Explore 를 열 수 없어서 Editor 로 둔다. 대시보드는 프로비저닝의 `allowUiUpdates: false` 가 지켜서 화면에서 고쳐도 저장되지 않는다. 기본 역할은 새 계정에만 적용되므로 이미 Viewer 로 만들어진 계정은 Grafana 의 사용자 관리에서 바꾼다.
 
 여는 순서는 이렇다.
 
