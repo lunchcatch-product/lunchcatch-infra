@@ -212,7 +212,7 @@
           "links": [
             {
               "title": "API 서버의 오류 로그 (Explore, 보고 있는 구간)",
-              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bservice_name%3D%5C%22lunchcatch-api%5C%22%7D%20%7C%20json%20%7C%20level%3D%5C%22ERROR%5C%22%20%7C%20line_format%20%5C%22trace_id%3D%7B%7B.trace_id%7D%7D%20%7B%7B.logger_name%7D%7D%5C%5Cn%7B%7B.message%7D%7D%5C%5Cn%7B%7B.stack_trace%7D%7D%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bservice_name%3D%5C%22lunchcatch-api%5C%22%7D%20%7C%20json%20%7C%20level%3D%5C%22ERROR%5C%22%20%7C%20line_format%20%60%7B%7B%20__line__%20%7C%20replace%20%5C%22%5C%5C%5C%5Cn%5C%22%20%5C%22%5C%5Cn%5C%22%20%7C%20replace%20%5C%22%5C%5C%5C%5Ct%5C%22%20%5C%22%5C%5Ct%5C%22%20%7D%7D%60%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
               "targetBlank": true
             }
           ]
@@ -1001,7 +1001,7 @@
           "links": [
             {
               "title": "API 서버의 오류 로그 (Explore, 보고 있는 구간)",
-              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bservice_name%3D%5C%22lunchcatch-api%5C%22%7D%20%7C%20json%20%7C%20level%3D%5C%22ERROR%5C%22%20%7C%20line_format%20%5C%22trace_id%3D%7B%7B.trace_id%7D%7D%20%7B%7B.logger_name%7D%7D%5C%5Cn%7B%7B.message%7D%7D%5C%5Cn%7B%7B.stack_trace%7D%7D%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bservice_name%3D%5C%22lunchcatch-api%5C%22%7D%20%7C%20json%20%7C%20level%3D%5C%22ERROR%5C%22%20%7C%20line_format%20%60%7B%7B%20__line__%20%7C%20replace%20%5C%22%5C%5C%5C%5Cn%5C%22%20%5C%22%5C%5Cn%5C%22%20%7C%20replace%20%5C%22%5C%5C%5C%5Ct%5C%22%20%5C%22%5C%5Ct%5C%22%20%7D%7D%60%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
               "targetBlank": true
             }
           ]
@@ -1092,7 +1092,7 @@
           "links": [
             {
               "title": "API 서버의 오류 로그 (Explore, 보고 있는 구간)",
-              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bservice_name%3D%5C%22lunchcatch-api%5C%22%7D%20%7C%20json%20%7C%20level%3D%5C%22ERROR%5C%22%20%7C%20line_format%20%5C%22trace_id%3D%7B%7B.trace_id%7D%7D%20%7B%7B.logger_name%7D%7D%5C%5Cn%7B%7B.message%7D%7D%5C%5Cn%7B%7B.stack_trace%7D%7D%5C%22%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bservice_name%3D%5C%22lunchcatch-api%5C%22%7D%20%7C%20json%20%7C%20level%3D%5C%22ERROR%5C%22%20%7C%20line_format%20%60%7B%7B%20__line__%20%7C%20replace%20%5C%22%5C%5C%5C%5Cn%5C%22%20%5C%22%5C%5Cn%5C%22%20%7C%20replace%20%5C%22%5C%5C%5C%5Ct%5C%22%20%5C%22%5C%5Ct%5C%22%20%7D%7D%60%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
               "targetBlank": true
             }
           ]
