@@ -260,7 +260,7 @@ clear_cleanup_schedules() {
     aws scheduler delete-schedule --name "$name" > /dev/null || die "자동 정리 일정 $name 을 지우지 못했다. apply 하지 않고 멈춘다"
     n=$((n + 1))
   done
-  [ "$n" -eq 0 ] || log "   앞 환경의 자동 정리 일정 $n개를 지웠다. apply 가 새 시각으로 다시 만든다"
+  [ "$n" -eq 0 ] || log "   앞 환경의 자동 정리 일정 ${n}개를 지웠다. apply 가 새 시각으로 다시 만든다"
 }
 
 #
