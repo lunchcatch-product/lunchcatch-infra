@@ -67,10 +67,20 @@ variable "grafana_oidc_client_id" {
  *
  * domain_name 이 생기면 이 값을 비운다. 두 경로를 동시에 켜지 않는다.
  */
+/*
+ * Grafana 를 ALB(OIDC 인증 프록시)로 여는 조건과 함께 켜지 못하게 막는다.
+ * 인증 프록시를 켜면 Grafana 가 X-Amzn-Oidc-Identity 헤더의 이메일을 그대로 로그인 사용자로 믿는다.
+ * 그때 Caddy 경로가 살아 있으면 기본 인증을 통과한 사람이 헤더를 직접 넣어 다른 사람, 관리자까지 될 수 있다(#40).
+ */
 variable "duckdns_hostname" {
   description = "DuckDNS 호스트명. 예: lunchcatch.duckdns.org"
   type        = string
   default     = ""
+
+  validation {
+    condition     = var.duckdns_hostname == "" || var.domain_name == "" || var.grafana_oidc_client_id == ""
+    error_message = "duckdns_hostname 과 Grafana ALB 경로(domain_name 과 grafana_oidc_client_id)를 함께 켜지 않는다. 도메인으로 옮겼으면 duckdns_hostname 을 비운다."
+  }
 }
 
 variable "load_test_enabled" {

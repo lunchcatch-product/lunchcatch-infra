@@ -193,10 +193,20 @@ variable "dev_team_accounts" {
   }
 }
 
+/*
+ * 비우면 조직 조건 없이 위 계정 목록만으로 신뢰한다.
+ * 2026-10-31 에 AWS 조직을 해제해 팀원 계정이 어느 조직에도 없다. 옛 조직 ID 를 요구하면 아무도 역할을 맡지 못한다.
+ * 팀원 계정을 다시 한 조직에 모으면 그 조직 ID 를 넣는다. 목록의 계정이 다른 조직으로 옮겨 가면 막는다.
+ */
 variable "organization_id" {
-  description = "팀원 계정이 속한 Organization. 목록의 계정이 다른 조직으로 옮겨 가면 막는다"
+  description = "팀원 계정이 속한 Organization. 비우면 계정 목록만으로 신뢰한다"
   type        = string
-  default     = "o-2e7zqxkzzh"
+  default     = ""
+
+  validation {
+    condition     = var.organization_id == "" || can(regex("^o-[a-z0-9]{10,32}$", var.organization_id))
+    error_message = "organization_id 는 비우거나 o- 로 시작하는 조직 ID 여야 한다."
+  }
 }
 
 data "aws_iam_policy_document" "dev_team_trust" {
@@ -211,10 +221,14 @@ data "aws_iam_policy_document" "dev_team_trust" {
       identifiers = [for id in values(var.dev_team_accounts) : "arn:aws:iam::${id}:root"]
     }
 
-    condition {
-      test     = "StringEquals"
-      variable = "aws:PrincipalOrgID"
-      values   = [var.organization_id]
+    dynamic "condition" {
+      for_each = var.organization_id == "" ? [] : [var.organization_id]
+
+      content {
+        test     = "StringEquals"
+        variable = "aws:PrincipalOrgID"
+        values   = [condition.value]
+      }
     }
   }
 }

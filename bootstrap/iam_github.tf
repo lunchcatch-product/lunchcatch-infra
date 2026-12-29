@@ -372,12 +372,32 @@ resource "aws_iam_role_policy_attachment" "tf_plan_readonly" {
   policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
 
-# 상태 파일을 읽고 쓰는 것은 잠금 때문에 필요하다. plan 이 잠금을 잡았다 푼다.
+/*
+ * 상태 파일은 읽기만 준다. 쓰기와 지우기는 잠금 파일(*.tflock)에만 준다.
+ * plan 은 상태를 고치지 않고, S3 네이티브 잠금이 쓰는 것은 상태 옆의 잠금 파일 하나다.
+ * 같은 저장소 브랜치의 PR 이면 누구든 이 역할을 받으므로, 상태 쓰기를 열어 두면 PR 하나로 운영 상태를 덮어쓰거나 지울 수 있다.
+ * 읽기는 막지 못한다. plan 이 상태를 읽어야 하고, 상태에는 DB 비밀번호 같은 값이 평문으로 있다. PR 을 열 수 있는 사람은 저장소 쓰기 권한을 가진 팀원뿐이다(포크 PR 은 OIDC 토큰을 받지 못한다).
+ */
 data "aws_iam_policy_document" "tf_plan_state" {
   statement {
+    sid       = "ListStateBucket"
     effect    = "Allow"
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket"]
-    resources = ["arn:aws:s3:::tfstate-${var.project}", "arn:aws:s3:::tfstate-${var.project}/*"]
+    actions   = ["s3:ListBucket"]
+    resources = ["arn:aws:s3:::tfstate-${var.project}"]
+  }
+
+  statement {
+    sid       = "ReadState"
+    effect    = "Allow"
+    actions   = ["s3:GetObject"]
+    resources = ["arn:aws:s3:::tfstate-${var.project}/*"]
+  }
+
+  statement {
+    sid       = "LockOnly"
+    effect    = "Allow"
+    actions   = ["s3:PutObject", "s3:DeleteObject"]
+    resources = ["arn:aws:s3:::tfstate-${var.project}/*.tflock"]
   }
 }
 

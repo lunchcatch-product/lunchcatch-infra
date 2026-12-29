@@ -21,6 +21,24 @@ if [ -z "${AWS_PROFILE:-}" ] && [ -z "${AWS_ACCESS_KEY_ID:-}" ]; then
   export AWS_PROFILE=lunchcatch
 fi
 
+# 프로필 기본값만으로는 다른 계정을 가리켜도 모르므로 아무것도 바꾸기 전에 계정을 확인한다(#40)
+# 계정 ID 를 저장소에 새로 적지 않으려고 기대하는 계정은 ACCOUNT_ID 로 받고, 없으면 커밋하지 않는 tfvars 의 allowed_account_ids 에서 읽는다
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TFVARS="$ROOT/$([ "$TARGET" = dev ] && echo dev || echo envs/prod)/terraform.tfvars"
+expected_account="${ACCOUNT_ID:-}"
+if [ -z "$expected_account" ] && [ -f "$TFVARS" ]; then
+  expected_account=$(grep -E '^[[:space:]]*allowed_account_ids' "$TFVARS" | grep -Eo '[0-9]{12}' | head -n 1 || true)
+fi
+if [ -z "$expected_account" ]; then
+  printf 'ERROR: 확인할 계정 ID 가 없다. ACCOUNT_ID 를 주거나 %s 의 allowed_account_ids 를 채운다\n' "$TFVARS" >&2
+  exit 1
+fi
+current_account=$(aws sts get-caller-identity --query Account --output text)
+if [ "$current_account" != "$expected_account" ]; then
+  printf 'ERROR: 계정 %s 를 가리킨다. %s 여야 한다. AWS_PROFILE 을 확인한다\n' "$current_account" "$expected_account" >&2
+  exit 1
+fi
+
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 die() { log "오류: $*"; exit 1; }
 

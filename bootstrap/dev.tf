@@ -21,7 +21,18 @@ resource "aws_ecr_repository" "dev" {
  * 받기만 연다. 올리기와 지우기는 이 계정의 개발 배포 역할만 한다.
  * 운영 ECR 이 아니라 여기를 여는 것은 운영 ECR 이 운영을 내리면 함께 지워지기 때문이다.
  */
+/*
+ * 조직 ID 가 있으면 그 조직 전체에, 비어 있으면 팀원 계정 목록에만 연다.
+ * 조직 조건 없이 주체를 "*" 로 두면 누구나 이미지를 받아 가는 공개 저장소가 된다. 그래서 조직 ID 가 비면 주체를 계정 목록으로 바꾼다.
+ * 둘 다 비면 정책을 만들지 않는다. 이 계정 안에서만 받는다.
+ */
+locals {
+  dev_ecr_shared = var.organization_id != "" || length(var.dev_team_accounts) > 0
+}
+
 data "aws_iam_policy_document" "dev_ecr_org_pull" {
+  count = local.dev_ecr_shared ? 1 : 0
+
   statement {
     sid    = "OrgPull"
     effect = "Allow"
@@ -34,20 +45,32 @@ data "aws_iam_policy_document" "dev_ecr_org_pull" {
 
     principals {
       type        = "AWS"
-      identifiers = ["*"]
+      identifiers = var.organization_id != "" ? ["*"] : [for id in values(var.dev_team_accounts) : "arn:aws:iam::${id}:root"]
     }
 
-    condition {
-      test     = "StringEquals"
-      variable = "aws:PrincipalOrgID"
-      values   = [var.organization_id]
+    dynamic "condition" {
+      for_each = var.organization_id == "" ? [] : [var.organization_id]
+
+      content {
+        test     = "StringEquals"
+        variable = "aws:PrincipalOrgID"
+        values   = [condition.value]
+      }
     }
   }
 }
 
 resource "aws_ecr_repository_policy" "dev" {
+  count = local.dev_ecr_shared ? 1 : 0
+
   repository = aws_ecr_repository.dev.name
-  policy     = data.aws_iam_policy_document.dev_ecr_org_pull.json
+  policy     = data.aws_iam_policy_document.dev_ecr_org_pull[0].json
+}
+
+# count 를 붙이며 주소가 바뀌었다. 정책을 지웠다 다시 만들지 않고 그대로 옮긴다
+moved {
+  from = aws_ecr_repository_policy.dev
+  to   = aws_ecr_repository_policy.dev[0]
 }
 
 # develop 병합마다 쌓이니 오래된 것을 지운다. 개발 서버가 되돌아갈 일은 드물다.

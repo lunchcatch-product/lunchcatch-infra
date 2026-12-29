@@ -153,6 +153,9 @@ reviews:
         - `INF-12-23` 배치 ASG 의 `min_size`, `max_size`, `desired_capacity` 가 모두 2이고 두 AZ 서브넷에 걸쳐 있는가
         - `INF-12-24` 배치 ASG 에 instance refresh 가 없고 시작 템플릿 버전을 숫자로 거는가
         - `INF-12-25` 배치 시작 템플릿에 `ignore_changes = [image_id]` 가 걸려 있는가
+        - `INF-12-28` PR 이 맡는 역할(`tf_plan`)이 상태 파일에는 읽기만 갖고, 쓰기와 지우기는 잠금 파일(`*.tflock`)에만 갖는가
+        - `INF-12-29` 주체를 `"*"` 로 연 리소스 정책과 다른 계정을 믿는 신뢰 정책에 조직이나 계정을 좁히는 조건이 함께 있는가
+        - `INF-12-30` Grafana 가 인증 헤더(`X-Amzn-Oidc-Identity`)를 믿는 경로가 ALB 하나뿐인가
         - `INF-11-07` S3 접근에 액세스 키가 아니라 IAM 역할을 쓰는가
 
         근거 [qa-flexibility-guideline.md](https://github.com/lunch-catch/lc-backend/blob/main/docs/software-quality/qa-flexibility-guideline.md)
@@ -193,6 +196,7 @@ reviews:
         - `INF-12-08` 앱 시작 템플릿이 이미지 태그를 고정하지 않고 SSM 에서 읽는가
         - `INF-12-26` `LUNCHCATCH_SCHEDULER_ENABLED` 를 배치 역할의 컨테이너에만 넘기고 그 값을 SSM 에서 읽는가
         - `INF-12-27` 배치에 서버 식별자(`LUNCHCATCH_BATCH_OWNER_ID`)를 고정값으로 주지 않는가
+        - `INF-12-31` 비밀값을 담는 파일을 쓰기 전에 `0600` 으로 만드는가
         - `INF-9-05` 추적 샘플링 비율이 환경 변수로 주입되는가
 
         근거 [qa-flexibility-guideline.md](https://github.com/lunch-catch/lc-backend/blob/main/docs/software-quality/qa-flexibility-guideline.md)
@@ -265,6 +269,7 @@ reviews:
 
         - `INF-9-04` Loki 레이블에 식별자처럼 값 종류가 무한한 항목을 넣지 않았는가
         - `INF-9-05` 추적 샘플링 비율이 환경 변수로 주입되는가
+        - `INF-12-30` Grafana 가 인증 헤더(`X-Amzn-Oidc-Identity`)를 믿는 경로가 ALB 하나뿐인가
 
         근거 [qa-observability-guideline.md](https://github.com/lunch-catch/lc-backend/blob/main/docs/software-quality/qa-observability-guideline.md)
 
