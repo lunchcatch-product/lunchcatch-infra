@@ -3,7 +3,7 @@
 # 생성 명령: gen_items.py <dir> '*-guideline.md' 'infra' 코드
 version: 1
 source: infra
-count: 125
+count: 129
 items:
   - {id: INF-1-01, doc: code-guideline.md, ch: 1, level: 코드, gate: G-PR, gates: [local, ci], ci_stage: 2, domains: [application, infra], level_verified: false, title: "배치 목록을 유형(멱등 전이형, 재계산형, 누적 연산형, 외부 부수효과형, 순번 발급형)으로 분류했는가", criteria: "누적 연산형은 멱등화가 필수이고, 외부 부수효과형은 멱등화로도 못 막아 선점이 필요하다."}
   - {id: INF-1-04, doc: code-guideline.md, ch: 1, level: 코드, gate: G-PR, gates: [local, ci], ci_stage: 2, domains: [application, infra], level_verified: false, title: "상태 전이가 조건부 UPDATE인가", criteria: "조회 후 갱신 패턴이 남아 있으면 갱신 손실이 그대로 발생한다."}
@@ -85,6 +85,10 @@ items:
   - {id: INF-12-25, doc: code-guideline.md, ch: 12, level: 코드, gate: G-PR, gates: [local, ci], ci_stage: 2, domains: [application, infra], level_verified: false, title: "배치 시작 템플릿에 `ignore_changes = [image_id]` 가 걸려 있는가", criteria: "`most_recent` AMI 가 바뀔 때마다 새 버전이 생겨, 고친 것이 없는데도 다음 배포가 배치를 새 AMI 로 교체한다."}
   - {id: INF-12-26, doc: code-guideline.md, ch: 12, level: 코드, gate: G-PR, gates: [local, ci], ci_stage: 2, domains: [application, infra], level_verified: false, title: "`LUNCHCATCH_SCHEDULER_ENABLED` 를 배치 역할의 컨테이너에만 넘기고 그 값을 SSM 에서 읽는가", criteria: "앱에 넘기면 앱 스케줄러가 켜질 길이 생긴다. 인스턴스의 `.env` 에 두면 다음 배포의 `refresh-env` 가 덮어써 끈 스케줄러가 다시 켜진다."}
   - {id: INF-12-27, doc: code-guideline.md, ch: 12, level: 코드, gate: G-PR, gates: [local, ci], ci_stage: 2, domains: [application, infra], level_verified: false, title: "배치에 서버 식별자(`LUNCHCATCH_BATCH_OWNER_ID`)를 고정값으로 주지 않는가", criteria: "재시작해도 같은 값이면 새 프로세스의 생존 신호가 죽은 프로세스의 행까지 갱신해 아무도 이어받지 않는다."}
+  - {id: INF-12-28, doc: code-guideline.md, ch: 12, level: 코드, gate: G-PR, gates: [local, ci], ci_stage: 2, domains: [application, infra], level_verified: false, title: "PR 이 맡는 역할(`tf_plan`)이 상태 파일에는 읽기만 갖고, 쓰기와 지우기는 잠금 파일(`*.tflock`)에만 갖는가", criteria: "같은 저장소 브랜치의 PR 이면 누구든 이 역할을 받는다. 상태 쓰기를 열면 PR 하나로 운영 상태를 덮어쓰거나 지울 수 있다. plan 은 상태를 고치지 않고 S3 네이티브 잠금이 쓰는 것은 잠금 파일 하나다(#40)."}
+  - {id: INF-12-29, doc: code-guideline.md, ch: 12, level: 코드, gate: G-PR, gates: [local, ci], ci_stage: 2, domains: [application, infra], level_verified: false, title: "주체를 `'*'` 로 연 리소스 정책과 다른 계정을 믿는 신뢰 정책에 조직이나 계정을 좁히는 조건이 함께 있는가", criteria: "조건이 빠지면 누구나 이미지를 받거나 역할을 맡는 공개 리소스가 된다. 조건 값을 변수로 끌 수 있게 했다면 끈 쪽에서 주체가 계정 목록으로 좁혀지는지 본다(#40)."}
+  - {id: INF-12-30, doc: code-guideline.md, ch: 12, level: 코드, gate: G-PR, gates: [local, ci], ci_stage: 2, domains: [application, infra], level_verified: false, title: "Grafana 가 인증 헤더(`X-Amzn-Oidc-Identity`)를 믿는 경로가 ALB 하나뿐인가", criteria: "인증 프록시를 켜면 Grafana 는 그 헤더의 이메일을 로그인 사용자로 믿는다. Caddy 같은 다른 경로가 같은 Grafana 에 닿으면 그 경로는 헤더를 지우고 넘겨야 하고, 두 경로를 함께 켜지 못하게 막아야 한다(#40)."}
+  - {id: INF-12-31, doc: code-guideline.md, ch: 12, level: 코드, gate: G-PR, gates: [local, ci], ci_stage: 2, domains: [application, infra], level_verified: false, title: "비밀값을 담는 파일을 쓰기 전에 `0600` 으로 만드는가", criteria: "쓴 뒤에 `chmod` 하면 처음 만드는 순간 기본 권한(`0644`)으로 열린다. `install -m 600 /dev/null` 로 먼저 만들거나 `umask 077` 을 건다(#40)."}
   - {id: INF-12-20, doc: code-guideline.md, ch: 12, level: 코드, gate: G-PR, gates: [local, ci], ci_stage: 2, domains: [application, infra], level_verified: false, title: "오토스케일링 정책을 만들었다면 지표가 `ALBRequestCountPerTarget` 인가", criteria: "CPU 는 이 앱의 포화를 못 잡는다. 요청 스레드가 DB 응답이나 발급 큐의 future 를 기다리며 블록되므로, 스레드가 다 잠긴 상태에서도 CPU 는 낮게 유지된다. 도착률은 병목이 어디든 부하를 그대로 반영한다. 크레딧 때문이 아니다. 인스턴스가 전부 unlimited 모드라 크레딧은 애초에 스로틀 요인이 아니다 (INF-33)."}
   - {id: OPS-1-01, doc: operation-guideline.md, ch: 1, level: 운영, gate: G-AUDIT, gates: [local, ci], ci_stage: 2, domains: [infra], level_verified: false, title: "부하 시험에서 앱이 병목으로 확인되었는가", criteria: "DB가 병목이면 앱을 늘려도 효과가 없다."}
   - {id: OPS-1-02, doc: operation-guideline.md, ch: 1, level: 운영, gate: G-AUDIT, gates: [local, ci], ci_stage: 2, domains: [infra], level_verified: false, title: "`max_connections`가 목표 인스턴스 수를 수용하는가"}
