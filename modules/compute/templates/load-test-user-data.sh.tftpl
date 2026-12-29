@@ -218,7 +218,7 @@ echo "시나리오 $REF ($sha)"
 # mint-tokens.py 가 없는 커밋이면 건너뛴다. 광고 서빙 시나리오는 k6 안에서 JWT_SECRET 으로 직접 서명한다 (lc-backend #997).
 COUNT="$${TOKEN_COUNT:-20000}"
 if [ -f "$DIR/loadtest/mint-tokens.py" ]; then
-  # 비밀값을 쓰기 전에 0600 빈 파일을 먼저 만든다. 쓴 뒤 chmod 하면 처음 만드는 순간 0644 로 열린다(#40)
+  # 쓴 뒤 chmod 하면 처음 만드는 순간 0644 로 열리므로 비밀값을 쓰기 전에 0600 빈 파일을 먼저 만든다(#40)
   install -m 600 /dev/null /opt/loadtest/mint.out
   JWT_SECRET="$(sec jwt-signing-key)" TOKEN_COUNT="$COUNT" \
     python3 "$DIR/loadtest/mint-tokens.py" > /opt/loadtest/mint.out 2>&1

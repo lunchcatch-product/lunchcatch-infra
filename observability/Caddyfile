@@ -13,7 +13,7 @@
 		team {$CADDY_BASIC_AUTH_HASH}
 	}
 
-	# ALB 인증 헤더를 지우고 넘긴다. Grafana 인증 프록시가 켜져 있어도 이 경로로는 남의 이메일을 실어 보낼 수 없다(#40)
+	# Grafana 인증 프록시가 켜져 있어도 이 경로로 남의 이메일을 실어 보내지 못하게 ALB 인증 헤더를 지우고 넘긴다(#40)
 	reverse_proxy grafana:3000 {
 		header_up -X-Amzn-Oidc-Identity
 		header_up -X-Amzn-Oidc-Data

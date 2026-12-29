@@ -154,7 +154,7 @@ echo '[{"targets": ["tempo:3200"]}]' > "$D/prometheus/targets/tempo.yml"
 %{ else ~}
 echo '[]' > "$D/prometheus/targets/tempo.yml"
 %{ endif ~}
-# 비밀값을 쓰기 전에 0600 빈 파일을 먼저 만든다. 쓴 뒤 chmod 하면 처음 만드는 순간 0644 로 열린다(#40)
+# 쓴 뒤 chmod 하면 처음 만드는 순간 0644 로 열리므로 비밀값을 쓰기 전에 0600 빈 파일을 먼저 만든다(#40)
 install -m 600 /dev/null "$D/.env"
 cat > "$D/.env" <<ENV
 DB_ENDPOINT=$(get db-endpoint)

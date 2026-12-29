@@ -140,7 +140,7 @@ if echo "${otel_jar_sha256}  $AGENT" | sha256sum -c --status - 2> /dev/null; the
   OTEL_AGENT_OPTS="-javaagent:/opt/otel/javaagent.jar"
 fi
 %{ endif ~}
-# 비밀값을 쓰기 전에 0600 빈 파일을 먼저 만든다. 쓴 뒤 chmod 하면 처음 만드는 순간 0644 로 열린다(#40)
+# 쓴 뒤 chmod 하면 처음 만드는 순간 0644 로 열리므로 비밀값을 쓰기 전에 0600 빈 파일을 먼저 만든다(#40)
 install -m 600 /dev/null /opt/${project}/.env
 cat > /opt/${project}/.env <<ENV
 GIT_SHA=$GIT_SHA

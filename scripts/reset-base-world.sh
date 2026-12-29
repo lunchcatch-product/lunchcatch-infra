@@ -21,8 +21,8 @@ if [ -z "${AWS_PROFILE:-}" ] && [ -z "${AWS_ACCESS_KEY_ID:-}" ]; then
   export AWS_PROFILE=lunchcatch
 fi
 
-# 프로필 기본값만으로는 다른 계정을 가리켜도 모른다. 아무것도 바꾸기 전에 계정을 확인한다(#40).
-# 기대하는 계정은 ACCOUNT_ID 로 받고, 없으면 커밋하지 않는 tfvars 의 allowed_account_ids 에서 읽는다. 계정 ID 를 저장소에 새로 적지 않는다.
+# 프로필 기본값만으로는 다른 계정을 가리켜도 모르므로 아무것도 바꾸기 전에 계정을 확인한다(#40)
+# 계정 ID 를 저장소에 새로 적지 않으려고 기대하는 계정은 ACCOUNT_ID 로 받고, 없으면 커밋하지 않는 tfvars 의 allowed_account_ids 에서 읽는다
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TFVARS="$ROOT/$([ "$TARGET" = dev ] && echo dev || echo envs/prod)/terraform.tfvars"
 expected_account="${ACCOUNT_ID:-}"
