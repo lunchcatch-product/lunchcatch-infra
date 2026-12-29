@@ -60,6 +60,7 @@ services:
       # ALB 가 Google 로 인증을 끝내고 X-Amzn-Oidc-Identity 헤더에 이메일을 실어 보낸다.
       # 이 헤더를 믿어도 되는 근거는 SG-mon 의 3000 인바운드가 SG-alb 출처만 허용한다는 것이다.
       # 다른 경로로는 이 포트에 닿을 수 없어 헤더를 위조해 넣을 상대가 없다.
+      # DuckDNS 의 Caddy 경로는 이 헤더를 지우고 넘기며, Terraform 이 두 경로를 함께 켜지 못하게 막는다(#40).
       #
       # 도메인이 없는 동안에는 GRAFANA_AUTH_PROXY_ENABLED 가 false 라 평소 로그인 화면이 그대로 뜬다.
       GF_AUTH_PROXY_ENABLED: ${GRAFANA_AUTH_PROXY_ENABLED:-false}
