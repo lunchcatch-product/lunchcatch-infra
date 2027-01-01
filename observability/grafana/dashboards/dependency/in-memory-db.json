@@ -285,7 +285,7 @@
     {
       "type": "timeseries",
       "title": "Valkey 명령 처리 스레드의 CPU 사용률",
-      "description": "Valkey 는 명령을 한 스레드로 처리해 이 값이 먼저 찬다. 붉은 선은 90% 다. 10분 남짓 늦고 로컬에서는 비어 있다. 경보: CacheEngineCpuHigh",
+      "description": "Valkey 는 명령을 한 스레드로 처리해 이 값이 먼저 찬다. 붉은 선은 90% 다. 2 ~ 3분 늦게 들어오고 로컬에서는 비어 있다. 경보: CacheEngineCpuHigh",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
