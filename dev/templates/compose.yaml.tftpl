@@ -1,5 +1,5 @@
 # 개발 서버의 전부다 (개발 서버 문서 4장).
-# 한 대(t3.large 8 GB, variables.tf 의 instance_type)에 모두 올리므로 모두 메모리 상한을 둔다. 상한이 없으면 JVM 이 호스트 기준으로
+# 한 대(m7i-flex.large 8 GB, variables.tf 의 instance_type)에 모두 올리므로 모두 메모리 상한을 둔다. 상한이 없으면 JVM 이 호스트 기준으로
 # 힙을 잡아 MySQL 과 다투다 커널 OOM 으로 죽는다.
 # 값은 .env 에서 온다. lunchcatch-dev-refresh 가 SSM 을 읽어 통째로 다시 쓴다.
 # 앱 설정이다. app-blue 와 app-green 이 같이 쓴다 (개발 서버 문서 6장 "블루/그린 배포").
