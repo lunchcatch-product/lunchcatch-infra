@@ -14,14 +14,38 @@ cat > /opt/${project}-dev/compose.yaml <<'COMPOSE'
 ${compose}
 COMPOSE
 
-cat > /opt/${project}-dev/Caddyfile <<'CADDY'
-${caddyfile}
-CADDY
 
 cat > /usr/local/bin/${project}-dev-refresh <<'REFRESH'
 ${refresh}
 REFRESH
 chmod 755 /usr/local/bin/${project}-dev-refresh
+
+# 인증서 갱신 타이머다.
+# certbot 권장대로 하루 두 번 돌고, 만료 30일 전부터만 실제로 갱신한다.
+# 서버가 꺼져 있던 동안 놓친 회차는 켜질 때 한 번 돈다(Persistent)
+cat > /etc/systemd/system/${project}-dev-certs.service <<'UNIT'
+[Unit]
+Description=renew dev TLS certificate
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/${project}-dev-refresh certs
+UNIT
+cat > /etc/systemd/system/${project}-dev-certs.timer <<'UNIT'
+[Unit]
+Description=renew dev TLS certificate twice a day
+
+[Timer]
+OnCalendar=*-*-* 03,15:00:00
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now ${project}-dev-certs.timer
 
 # 컨테이너는 restart: unless-stopped 라 서버를 중지했다 켜면 Docker 가 다시 올린다. 이것은 최초 한 번이다
 /usr/local/bin/${project}-dev-refresh

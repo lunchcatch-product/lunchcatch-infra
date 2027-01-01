@@ -1,0 +1,69 @@
+# 443 서버들이다 (개발 서버 문서 4장, #48).
+# refresh 가 아래 두 자리표시(API 이름, Grafana 이름)를 실제 이름으로 바꿔 https.conf 를 만든다.
+# 인증서(letsencrypt/live/dev)가 생기면 그 파일을 https-enabled 로 옮긴다.
+# 모르는 이름으로 온 TLS 연결은 인증서를 내주지 않고 끊는다.
+# Caddy 도 설정한 이름에만 응답했다.
+server {
+    listen 443 ssl default_server;
+    ssl_reject_handshake on;
+}
+
+# 앱의 트래픽 포트(8080)만 넘긴다.
+# 액추에이터(8081)는 밖에 내놓지 않는다.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name __API_HOST__;
+
+    ssl_certificate     /etc/letsencrypt/live/dev/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/dev/privkey.pem;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location / {
+        # 앱은 app-blue 와 app-green 두 벌이고, 보낼 쪽은 nginx-upstream/active 한 줄(set $app_upstream app-blue; 꼴)이 정한다 (개발 서버 문서 6장).
+        # 배포와 롤백이 그 줄을 바꾸고 nginx -t 로 검사한 뒤 reload 해서 한 번에 넘긴다.
+        # 다른 쪽이 떠 있어도 그쪽으로는 보내지 않는다.
+        include /etc/nginx/upstream/active;
+        proxy_pass http://$app_upstream:8080;
+
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # 앱은 X-Forwarded-For 의 마지막 항목만 믿으므로(lc-backend ClientIpResolver) 끝에 접속 IP 를 덧붙여 클라이언트가 꾸민 앞쪽 항목을 무력화한다
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_read_timeout 60s;
+    }
+}
+
+# 개발 Grafana 다 (개발 서버 문서 11장).
+# 로그인은 Grafana 계정으로 하고 가입은 막아 두었다
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name __GRAFANA_HOST__;
+
+    ssl_certificate     /etc/letsencrypt/live/dev/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/dev/privkey.pem;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location / {
+        # 관리자 비밀번호가 없으면 refresh 가 Grafana 를 빼고 올리므로, 주소를 요청마다 찾아야 그때도 nginx 가 뜬다
+        set $grafana_upstream grafana;
+        proxy_pass http://$grafana_upstream:3000;
+
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # 개발은 인증 프록시를 켜지 않지만, 운영 Grafana 의 인증 헤더를 밖에서 꾸며 보낸 값이 닿지 않게 지운다 (INF-12-30)
+        proxy_set_header X-Amzn-Oidc-Identity "";
+        proxy_set_header X-Amzn-Oidc-Data "";
+        proxy_set_header X-Amzn-Oidc-Accesstoken "";
+        # Grafana Live 가 웹소켓을 쓴다
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+    }
+}

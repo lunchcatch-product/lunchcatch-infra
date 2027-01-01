@@ -3,7 +3,7 @@
 # 힙을 잡아 MySQL 과 다투다 커널 OOM 으로 죽는다.
 # 값은 .env 에서 온다. lunchcatch-dev-refresh 가 SSM 을 읽어 통째로 다시 쓴다.
 # 앱 설정이다. app-blue 와 app-green 이 같이 쓴다 (개발 서버 문서 6장 "블루/그린 배포").
-# 요청은 Caddy 가 caddy-upstream/active 가 가리키는 한쪽에만 보낸다. 배포는 쉬는 쪽을 새 이미지로 띄워 검증한 뒤 넘기고,
+# 요청은 nginx 가 nginx-upstream/active 가 가리키는 한쪽에만 보낸다. 배포는 쉬는 쪽을 새 이미지로 띄워 검증한 뒤 넘기고,
 # 옛 버전은 30분 동안 켜 둔 채 대기했다가 멈춘다. 지우지 않아 롤백은 다시 배포하지 않는다.
 x-app: &app
   # 배포 기록이 없으면 none 이 된다. 그때는 refresh 가 app 을 올리지 않는다.
@@ -113,19 +113,38 @@ x-app: &app
       max-buffer-size: 4m
 
 services:
-  caddy:
-    image: caddy:2.10
+  # TLS 를 끝내고 블루/그린 중 한쪽으로 넘기는 앞단이다 (개발 서버 문서 4장, #48)
+  nginx:
+    image: nginx:1.28-alpine
     restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
+    # 설정을 파일 하나가 아니라 폴더째 건다.
+    # refresh 가 main 에서 받은 설정으로 바꿔 쓸 때 파일 하나만 걸면 컨테이너가 옛 파일을 본다.
+    # 그래서 기본 경로(/etc/nginx/nginx.conf) 대신 건 폴더의 설정을 -c 로 읽는다
+    command: [nginx, -c, /etc/nginx/lc/nginx.conf, -g, "daemon off;"]
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      # 블루/그린에서 보낼 쪽을 담은 파일이다. refresh 가 바꾼다. 파일 하나를 걸면 바꿔 쓸 때 컨테이너가 옛 파일을 보므로 폴더째 건다
-      - ./caddy-upstream:/etc/caddy/upstream:ro
-      - caddy-data:/data
-      - caddy-config:/config
+      # nginx.conf 와, 인증서가 생긴 뒤 refresh 가 443 서버 설정을 넣는 https-enabled 가 있다
+      - ./nginx:/etc/nginx/lc:ro
+      # 블루/그린에서 보낼 쪽을 담은 파일이다.
+      # refresh 가 바꾼다.
+      # 파일 하나를 걸면 바꿔 쓸 때 컨테이너가 옛 파일을 보므로 폴더째 건다
+      - ./nginx-upstream:/etc/nginx/upstream:ro
+      - ./letsencrypt:/etc/letsencrypt:ro
+      - ./certbot-www:/var/www/certbot:ro
     mem_limit: 64m
+
+  # 인증서를 받고 갱신한다.
+  # 늘 떠 있지 않고 refresh 가 docker compose run 으로 부를 때만 돈다(profiles).
+  # 80 으로 들어오는 발급 검증은 nginx 가 certbot-www 에서 내준다
+  certbot:
+    image: certbot/certbot:v4.0.0
+    profiles: ["tools"]
+    volumes:
+      - ./letsencrypt:/etc/letsencrypt
+      - ./certbot-www:/var/www/certbot
+    mem_limit: 256m
 
   app-blue:
     <<: *app
@@ -200,7 +219,7 @@ services:
       - prometheus-data:/prometheus
     mem_limit: 384m
 
-  # https://${grafana_host} 로 연다. 밖에서는 Caddy 를 거쳐서만 닿는다
+  # https://${grafana_host} 로 연다. 밖에서는 nginx 를 거쳐서만 닿는다
   # 127.0.0.1 에도 여는 것은 refresh 가 팀 계정을 맞출 때 서버 안에서 API 를 부르려는 것이다
   grafana:
     image: grafana/grafana:12.4.3
@@ -276,8 +295,6 @@ services:
     mem_limit: 256m
 
 volumes:
-  caddy-data:
-  caddy-config:
   mysql-data:
   valkey-data:
   prometheus-data:

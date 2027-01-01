@@ -86,7 +86,7 @@ variable "cdn_base_url" {
   default     = "https://cdn.dev.lunchcatch.com"
 }
 
-# 개발 Grafana 주소다. Caddy 가 인증서를 받고 Grafana 로 넘긴다 (개발 서버 문서 11장)
+# 개발 Grafana 주소다. nginx 가 TLS 를 끝내고 Grafana 로 넘긴다 (개발 서버 문서 11장)
 variable "grafana_host" {
   description = "개발 Grafana 도메인"
   type        = string

@@ -81,13 +81,14 @@ resource "aws_route_table_association" "public" {
 }
 
 /*
- * 80 과 443 만 연다. Caddy 가 받는다.
+ * 80 과 443 만 연다. nginx 가 받는다.
  * 80 은 인증서 발급(HTTP-01)과 HTTPS 리다이렉트용이다. 막으면 인증서를 못 받는다.
  * 앱(8080), 액추에이터(8081), MySQL, Valkey 는 열지 않는다. 컨테이너 네트워크 안에서만 오간다.
  * 운영 접근은 SSM Session Manager 다. 22 는 열지 않는다.
  */
 resource "aws_security_group" "dev" {
-  name        = local.name
+  name = local.name
+  # 설명을 바꾸면 보안 그룹을 새로 만들어야 해서 앞단이 nginx 로 바뀐 뒤에도 옛 문구(Caddy)를 그대로 둔다
   description = "dev server. 80 and 443 to Caddy only"
   vpc_id      = aws_vpc.dev.id
 
@@ -102,7 +103,7 @@ resource "aws_vpc_security_group_ingress_rule" "http" {
   from_port         = 80
   to_port           = 80
   ip_protocol       = "tcp"
-  description       = "Caddy ACME challenge and redirect"
+  description       = "nginx ACME challenge and redirect"
 }
 
 resource "aws_vpc_security_group_ingress_rule" "https" {
@@ -111,7 +112,7 @@ resource "aws_vpc_security_group_ingress_rule" "https" {
   from_port         = 443
   to_port           = 443
   ip_protocol       = "tcp"
-  description       = "Caddy HTTPS"
+  description       = "nginx HTTPS"
 }
 
 # ECR pull, SSM, 패키지 설치, 카카오 API 호출이 나간다.
@@ -302,6 +303,8 @@ locals {
     registry        = local.registry
     otel_jar_url    = local.otel_agent.url
     otel_jar_sha256 = local.otel_agent.sha256
+    api_host        = var.api_host
+    grafana_host    = var.grafana_host
   })
 
   compose = templatefile("${path.module}/templates/compose.yaml.tftpl", {
@@ -322,7 +325,6 @@ locals {
     api_host         = var.api_host
     refresh          = local.refresh
     compose          = local.compose
-    caddyfile        = templatefile("${path.module}/templates/Caddyfile.tftpl", { api_host = var.api_host, grafana_host = var.grafana_host })
   })
 }
 
@@ -332,9 +334,10 @@ resource "aws_instance" "dev" {
   subnet_id              = aws_subnet.public.id
   vpc_security_group_ids = [aws_security_group.dev.id]
   iam_instance_profile   = aws_iam_instance_profile.dev.name
-  user_data_base64       = base64encode(local.user_data)
+  # EC2 는 user-data 를 16KB 까지만 받는데 refresh 와 compose 를 담으면 30KB 를 넘으므로 운영 시작 템플릿처럼 gzip 으로 줄인다(cloud-init 이 풀어서 돈다)
+  user_data_base64 = base64gzip(local.user_data)
 
-  # MySQL 데이터, Caddy 인증서, 이미지가 여기 쌓인다.
+  # MySQL 데이터, 인증서(letsencrypt), 이미지가 여기 쌓인다.
   root_block_device {
     volume_size           = 20
     volume_type           = "gp3"
@@ -355,7 +358,7 @@ resource "aws_instance" "dev" {
 
   /*
    * AMI 와 user-data 변경을 무시한다. 둘 다 바뀌면 서버를 새로 만들어 MySQL 데이터와
-   * Caddy 인증서가 사라진다. 인증서는 같은 이름에 주 5회까지만 받는다 (문서 7장).
+   * 인증서가 사라진다. 인증서는 같은 이름에 주 5회까지만 받는다 (문서 7장).
    * 템플릿을 고쳐 반영하려면 사람이 판단해서 교체한다.
    *   terraform -chdir=dev apply -replace=aws_instance.dev
    */
