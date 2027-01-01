@@ -26,12 +26,15 @@
 #     traces.txt                      고른 트레이스 목록. 번호가 traces/ 의 폴더 번호다
 #     dashboards/2._서비스/2._API.png
 #     traces/01-api-v1-feed/          trace.png, logs.png, logs.txt
+#     logs.txt                        찍은 대시보드의 Explore Loki 링크가 여는 질의 목록과 줄 수(lc-infra #57). 같은 질의는 한 번만 남긴다
+#     logs/01-adserving.txt, .png     질의마다 회차 구간의 로그 글(상한 1,000줄)과 첫 화면. 줄이 없으면 화면은 없다
 #     calltree/api-wall.png, ...    진단 회차만. API 서버(서비스 lunchcatch-api, #247 전의 회차는 lunchcatch). #217 전에 찍은 회차는 앞말이 없다(calltree/wall.png).
 #                                   종류는 wall, cpu, alloc 이다. alloc(메모리 할당)은 #241 부터 뜬 회차에만 있다
 #     calltree/batch-wall.png, ...  진단 회차에 배치 프로파일(lunchcatch-batch)이 있을 때만(lc-infra #204)
 #     diff/api-wall.png, ...        진단 회차에 --baseline 을 주었을 때만. 배치는 diff/batch-*.png, 기준 회차에도 배치가 있을 때만
 #     redis.txt                       진단 회차만
-#     metrics.json.gz, logs.jsonl.gz  진단 회차만. 회차 구간의 지표와 경고, 오류 로그 원본(lc-infra #203)
+#     logs.jsonl.gz                   회차 구간의 경고, 오류 로그 원본(lc-infra #203). 측정 회차도 남긴다(lc-infra #57)
+#     metrics.json.gz                 진단 회차만. 회차 구간의 지표 원본(lc-infra #203)
 #     traces/*/trace.json             진단 회차만. 고른 트레이스의 Tempo 원본
 #     diag-v1-run1-profile.tar.gz     진단 회차에 프로파일이 있을 때만. cpu, wall, alloc 의 10초 묶음(folded)과 manifest.json(lc-infra #199, #241).
 #                                     --diag 의 이름에서 끝의 -profile 을 떼고 diag- 와 -profile.tar.gz 를 붙인다
@@ -285,6 +288,17 @@ dash_height() {
 # 1분 부하가 8 을 넘고 남은 메모리가 바닥나 캡처가 실패하거나 SSM 이 멈췄다(#83, #284). 이제 모니터링 서버는 질의에만 답한다.
 # 하나씩 차례로 찍는다. 동시에 열면 질의가 한꺼번에 몰린다
 #
+#
+# ALB, RDS, ElastiCache 지표는 CloudWatch 에서 120초 늦게 들어온다(#53). 구간이 끝나자마자 찍으면 그 패널의 마지막 몇 분이 빈다.
+# 구간 끝에서 180초가 지날 때까지 기다린 뒤 찍는다(#57). 180초는 작성자가 2027-01-01 대화에서 정했다. 로컬 구성은 CloudWatch 를 읽지 않아 기다리지 않는다
+#
+CLOUDWATCH_WAIT_SECONDS=180
+wait_s=$(( (TO / 1000) + CLOUDWATCH_WAIT_SECONDS - $(date +%s) ))
+if [ -z "$LOCAL" ] && [ "$wait_s" -gt 0 ]; then
+  log "1-1. CloudWatch 지표가 들어오기를 ${wait_s}초 기다린다"
+  sleep "$wait_s"
+fi
+
 log "2. 대시보드 $FROM ~ $TO (${#DASH[@]} 장, 로컬 브라우저)"
 docker build -q -t lunchcatch-diag-capture "$ROOT/scripts/diag-capture" > /dev/null || die "캡처 이미지를 짓지 못했다"
 items=()
@@ -350,6 +364,22 @@ if [ -n "$DIAG" ] || [ -n "$want_traces" ]; then
     log "   진단 화면과 트레이스 실패"
     fail=$((fail+1))
   fi
+fi
+
+#
+# 찍은 대시보드의 Explore Loki 링크가 여는 로그를 남긴다 (#57).
+# #29 가 로그 패널을 지우고 실패와 유실 패널에 로그 링크를 두어, 대시보드 화면에는 로그가 찍히지 않는다.
+# 링크의 질의를 회차 구간으로 바꿔 다시 연다. 질의는 대시보드가 갖고 이 스크립트에 적지 않는다(scripts/diag-capture/loglinks.py)
+#
+log "2-5. 로그 링크 (대시보드 ${#DASH[@]} 장의 Explore Loki 링크)"
+log_args=()
+for uid in "${DASH[@]}"; do log_args+=(--log-dash "$uid"); done
+if GRAFANA_PASSWORD="$PW" docker run --rm -e GRAFANA_PASSWORD -v "$(cd "$dir" && pwd):/out" lunchcatch-diag-capture \
+    --grafana "http://localhost:$LOCAL_PORT" --from "$FROM" --to "$TO" --out /out --trace-top 0 "${log_args[@]}" >&2; then
+  ok=$((ok + 1))
+else
+  log "   로그 링크 실패. Loki 가 떠 있는지 보라"
+  fail=$((fail+1))
 fi
 
 #
@@ -448,6 +478,22 @@ if [ -n "$DIAG" ]; then
     ok=$((ok+1))
   else
     log "   원본 보관 실패. Prometheus, Loki, Tempo 가 떠 있는지 보라"
+    fail=$((fail+1))
+  fi
+fi
+
+#
+# 측정 회차의 경고와 오류 로그 원본을 남긴다 (#57). 진단 회차는 위에서 지표, 트레이스와 함께 남긴다.
+# 측정 회차도 환경을 내리면 로그를 다시 볼 수 없다. scripts/loadtest-replay.sh 가 이 파일만으로도 로그를 다시 넣는다
+#
+if [ -z "$DIAG" ]; then
+  log "2-6. 로그 원본"
+  if GRAFANA_PASSWORD="$PW" python3 -I "$ROOT/scripts/diag-capture/telemetry.py" export --grafana "http://localhost:$LOCAL_PORT" \
+      --dir "$dir" --from "$FROM" --to "$TO" --logs-only >&2; then
+    log "   logs.jsonl.gz"
+    ok=$((ok+1))
+  else
+    log "   로그 원본 보관 실패. Loki 가 떠 있는지 보라"
     fail=$((fail+1))
   fi
 fi

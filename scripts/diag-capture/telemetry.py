@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 #
-# 진단 회차의 지표, 로그, 트레이스 원본을 회차 폴더에 남기고, 다시 볼 때 로컬 구성에 넣는다 (#203).
+# 진단 회차의 지표, 로그, 트레이스 원본과 측정 회차의 로그 원본을 회차 폴더에 남기고, 다시 볼 때 로컬 구성에 넣는다 (#203).
 # 환경을 내리면 Prometheus, Loki, Tempo 의 기록이 함께 사라져 그 회차를 그라파나에서 다시 볼 수 없어서다.
 #
 #   telemetry.py export  --grafana <주소> --dir <회차 폴더> --from <ms> --to <ms> --dashboards <대시보드 폴더>
+#   telemetry.py export  --grafana <주소> --dir <회차 폴더> --from <ms> --to <ms> --logs-only   측정 회차는 로그만 남긴다(#57)
 #   telemetry.py logs    --grafana <주소> --dir <회차 폴더>        남긴 로그를 Loki 에 넣는다
 #   telemetry.py traces  --otlp <주소> --dir <회차 폴더>           남긴 트레이스를 OTLP HTTP 로 보낸다(#219)
 #   telemetry.py om      --dir <회차 폴더> --out <파일>             남긴 지표를 promtool 이 읽는 OpenMetrics 글로 푼다
@@ -129,15 +130,17 @@ def export_logs(grafana, run_dir, frm, to):
 def export(args):
     # 한 가지가 실패해도 나머지는 남긴다. 실패가 하나라도 있으면 1 로 끝나 캡처가 실패로 센다
     failed = 0
-    try:
-        print(f"telemetry traces {export_traces(args.grafana, args.dir)} 개")
-    except Exception as e:
-        print(f"telemetry traces 실패: {e}", file=sys.stderr); failed += 1
-    try:
-        names, series, samples, skipped = export_metrics(args.grafana, args.dir, args.from_ms, args.to_ms, args.dashboards)
-        print(f"telemetry metrics 지표 {names} 개, 시계열 {series} 개, 표본 {samples} 개 (네이티브 히스토그램 {skipped} 개는 건너뜀)")
-    except Exception as e:
-        print(f"telemetry metrics 실패: {e}", file=sys.stderr); failed += 1
+    # 측정 회차는 로그만 남긴다(#57). 환경을 내린 뒤에도 그 회차의 경고와 오류를 다시 볼 수 있게 한다
+    if not args.logs_only:
+        try:
+            print(f"telemetry traces {export_traces(args.grafana, args.dir)} 개")
+        except Exception as e:
+            print(f"telemetry traces 실패: {e}", file=sys.stderr); failed += 1
+        try:
+            names, series, samples, skipped = export_metrics(args.grafana, args.dir, args.from_ms, args.to_ms, args.dashboards)
+            print(f"telemetry metrics 지표 {names} 개, 시계열 {series} 개, 표본 {samples} 개 (네이티브 히스토그램 {skipped} 개는 건너뜀)")
+        except Exception as e:
+            print(f"telemetry metrics 실패: {e}", file=sys.stderr); failed += 1
     try:
         streams, lines = export_logs(args.grafana, args.dir, args.from_ms, args.to_ms)
         print(f"telemetry logs 흐름 {streams} 개, 줄 {lines} 개")
@@ -239,7 +242,8 @@ def main():
     e.add_argument("--dir", required=True)
     e.add_argument("--from", dest="from_ms", type=int, required=True)
     e.add_argument("--to", dest="to_ms", type=int, required=True)
-    e.add_argument("--dashboards", required=True)
+    e.add_argument("--dashboards")
+    e.add_argument("--logs-only", action="store_true")
     o = sub.add_parser("om")
     o.add_argument("--dir", required=True)
     o.add_argument("--out", required=True)
@@ -250,6 +254,8 @@ def main():
     t.add_argument("--otlp", required=True)
     t.add_argument("--dir", required=True)
     args = p.parse_args()
+    if args.cmd == "export" and not args.logs_only and not args.dashboards:
+        p.error("export 는 --logs-only 가 아니면 --dashboards 를 준다")
     sys.exit({"export": export, "om": om, "logs": logs, "traces": traces}[args.cmd](args))
 
 

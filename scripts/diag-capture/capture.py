@@ -8,6 +8,7 @@
         --out <폴더> [--trace <트레이스 ID> ...] [--expand <함수> ...]
 
 --run 을 주지 않으면 측정 회차다. Call Tree 없이 트레이스와 그 로그만 찍는다.
+--log-dash 를 주면 그 대시보드의 Explore Loki 링크가 여는 로그를 남긴다(loglinks.py, #57).
 --trace 를 주지 않으면 API 와 백그라운드 작업 대시보드가 기준을 넘었다고 판정한 줄마다 --trace-top 개 고른다(traces.py).
 """
 import argparse
@@ -24,6 +25,7 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
+import loglinks
 import traces
 
 VIEWPORT = {"width": 1600, "height": 1200}
@@ -124,6 +126,8 @@ def main():
         # 한 장도 찍지 못했으면 화면이나 연결이 통째로 잘못된 것이라 캡처를 실패로 끝낸다
         if targets and not done:
             raise SystemExit(f"트레이스 {len(targets)} 개를 하나도 찍지 못했다. traces/*/failed.txt 를 본다")
+        if args.log_dash and not args.diff_only:
+            capture_log_links(page, api, args, out)
         if args.baseline:
             # 기준 회차에도 그 서비스가 있어야 견준다. 배치 프로파일링 전에 잰 기준이면 앱만 견준다
             base_services = present_services(api_base, auth, args.baseline, args.baseline_from, args.baseline_to, keep_app=False)
@@ -181,6 +185,8 @@ def parse_args():
     parser.add_argument("--fixed", action="append", default=[])
     # Diff 만 찍는다. 남긴 두 회차를 다시 올려 찍는 loadtest-diff.sh 가 쓴다(#209). Call Tree 와 트레이스는 찍지 않는다
     parser.add_argument("--diff-only", action="store_true")
+    # 이 대시보드들의 Explore Loki 링크를 따라가 회차 구간의 로그를 남긴다(#57). 여러 번 줄 수 있다. 캡처가 찍는 대시보드 목록을 그대로 넘긴다
+    parser.add_argument("--log-dash", action="append", default=[])
     args = parser.parse_args()
     if args.baseline and not (args.baseline_from and args.baseline_to):
         parser.error("--baseline 은 --baseline-from 과 --baseline-to 와 함께 준다")
@@ -833,15 +839,51 @@ def capture_logs(page, grafana, trace_id, frm, to, path):
     그 트레이스 ID 가 든 로그를 Explore 의 Loki 로 열어 찍는다. Grafana 의 트레이스 -> 로그 연결과 같은 쿼리다.
     로그 목록도 보이는 만큼만 그려 트레이스 화면처럼 한 화면씩 내려 잇는다.
     """
+    open_logs(page, grafana, traces.LOG_QUERY.format(trace_id=trace_id), frm, to)
+    stitch_table(page, path)
+
+
+def open_logs(page, grafana, expr, frm, to):
     page.set_viewport_size(dict(VIEWPORT))
-    panes = {"a": {"datasource": "loki", "queries": [{"refId": "A", "datasource": {"type": "loki", "uid": "loki"},
-                                                        "expr": traces.LOG_QUERY.format(trace_id=trace_id)}],
+    panes = {"a": {"datasource": "loki", "queries": [{"refId": "A", "datasource": {"type": "loki", "uid": "loki"}, "expr": expr}],
                    "range": {"from": frm, "to": to}}}
     page.goto(f"{grafana}/explore?schemaVersion=1&orgId=1&panes={urllib.parse.quote(json.dumps(panes))}",
               wait_until="networkidle", timeout=60000)
     page.wait_for_timeout(1500)
     hide_menu(page)
-    stitch_table(page, path)
+
+
+def capture_log_links(page, api, args, out):
+    """
+    찍는 대시보드의 Explore Loki 링크를 따라가 질의마다 회차 구간의 로그를 글과 화면으로 남긴다(#57).
+    글(logs/NN-*.txt)에는 상한까지 모든 줄을 남기고, 화면(logs/NN-*.png)은 첫 화면만 찍는다.
+    로그는 수천 줄이 될 수 있어 트레이스의 로그처럼 끝까지 이으면 그림이 너무 길어진다. 줄이 없는 질의는 화면을 찍지 않는다.
+    하나가 실패해도 나머지는 남긴다. 실패한 것은 그 글 파일에 까닭을 적는다
+    """
+    chosen, skipped = loglinks.select(api, args.log_dash, args.frm, args.to)
+    (out / "logs").mkdir(parents=True, exist_ok=True)
+    failed = 0
+    for c in chosen:
+        text, shot = out / f"{c['file']}.txt", out / f"{c['file']}.png"
+        try:
+            lines = loglinks.loki_lines(api, c["expr"], args.frm, args.to)
+            c["lines"] = len(lines)
+            loglinks.write_text(text, c, lines)
+            if lines:
+                open_logs(page, args.grafana, c["expr"], args.frm, args.to)
+                page.screenshot(path=str(shot))
+            print(f"{c['file']}  로그 {len(lines)} 줄", flush=True)
+        except Exception as e:
+            reason = str(e).splitlines()[0][:300] if str(e) else type(e).__name__
+            c["lines"] = "실패"
+            text.write_text(f"실패: {reason}\n쿼리 {c['expr']}\n", encoding="utf-8")
+            shot.unlink(missing_ok=True)
+            failed += 1
+            print(f"{c['file']}  실패: {reason}", flush=True)
+    loglinks.write_list(out / "logs.txt", chosen, skipped)
+    print(f"logs.txt  질의 {len(chosen)} 개, 실패 {failed} 개" + (f", 따라가지 않은 링크 {len(skipped)} 개" if skipped else ""), flush=True)
+    if chosen and failed == len(chosen):
+        raise SystemExit(f"로그 링크 {len(chosen)} 개를 하나도 남기지 못했다. logs/*.txt 를 본다")
 
 
 """
