@@ -8,7 +8,7 @@
 #   refresh status          운영 중인 쪽과 대기 중인 쪽의 SHA 를 보인다 (scripts/dev-up.sh 가 부른다)
 #   refresh standby-stop    대기 중인 옛 버전을 멈춘다. 지우지 않는다. 배포가 예약한 타이머가 부른다
 #   refresh certs           인증서를 갱신하고 nginx 가 다시 읽게 하며, 하루 두 번 타이머가 부른다 (#48)
-#   refresh certs-alert     인증서 타이머가 실패했다고 Slack 에 알린다. 타이머가 실패하면 systemd 가 부른다 (#51)
+#   refresh certs-alert     인증서 타이머가 실패하면 systemd 가 불러 Slack 에 알린다 (#51)
 set -euo pipefail
 
 P=/${project}
@@ -126,7 +126,7 @@ switch_to() {
 CERT_NAME=dev
 CERT="$DIR/letsencrypt/live/$CERT_NAME/fullchain.pem"
 CERT_WARN_DAYS=14
-# 마지막 certs 가 실패한 까닭이다. certs-alert 가 읽어 알림에 담고, certs 가 성공하면 지운다
+# 마지막 certs 가 실패한 까닭을 적는 파일로, certs-alert 가 읽어 알림에 담고 certs 가 성공하면 지운다
 CERT_FAILURE_FILE="$DIR/.certs-failure"
 
 cert_days_left() {
@@ -203,7 +203,7 @@ schedule_standby_stop() {
 
 # 배포, 롤백, 대기 멈춤은 한 번에 하나만 돈다 (#306 리뷰). 겹치면 롤백이 넘긴 직후 배포가 같은 자리를 덮거나,
 # 대기 멈춤 타이머가 방금 넘긴 쪽을 멈출 수 있다. 상태 조회는 읽기만 해서 잠그지 않는다. 잠금은 이 프로세스가 끝날 때 풀린다
-# 실패 알림(certs-alert)도 잠그지 않는다. 실패한 certs 가 끝난 직후에 돌고 파일과 SSM 을 읽기만 한다
+# 실패 알림(certs-alert)은 실패한 certs 가 끝난 직후에 돌고 파일과 SSM 을 읽기만 하므로 잠그지 않는다
 if [ "$${1:-deploy}" != status ] && [ "$${1:-deploy}" != certs-alert ]; then
   exec 9> "$DIR/.refresh.lock"
   flock -w 900 9 || { echo "다른 배포나 롤백이 15분 넘게 돌고 있다. 끝난 뒤 다시 돈다" >&2; exit 1; }
@@ -267,7 +267,8 @@ case "$${1:-deploy}" in
         exit 0
         ;;
     esac
-    reason=$(paste -sd, "$CERT_FAILURE_FILE" 2> /dev/null | sed 's/,/, /g')
+    # 실패 기록이 없어도(잠금 시간 초과, 강제 종료) 알림은 "알 수 없음" 으로 보낸다
+    reason=$( { paste -sd, "$CERT_FAILURE_FILE" 2> /dev/null || true; } | sed 's/,/, /g')
     if left=$(cert_days_left); then left="$left 일"; else left="인증서 없음"; fi
     text="[개발 서버] 인증서 갱신 실패 (${api_host}, ${grafana_host})
 실패한 단계: $${reason:-알 수 없음}
