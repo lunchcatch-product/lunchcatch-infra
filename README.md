@@ -32,7 +32,7 @@
 | 캐시 | ElastiCache Valkey 9.0, Primary 와 Replica | 같은 EC2 의 Valkey 컨테이너 |
 | 이미지 | S3 + CloudFront (`cdn.lunchcatch.com`) | S3 + CloudFront (`cdn.dev.lunchcatch.com`) |
 | 관측 | 모니터링 EC2 의 Grafana, Prometheus, Loki, Alertmanager | 같은 EC2 의 Grafana, Prometheus, 앱 로그는 CloudWatch Logs |
-| 배포 | `deploy.sh` 롤링 배포 | caddy 뒤에서 blue 와 green 을 번갈아 띄운다 |
+| 배포 | `deploy.sh` 롤링 배포 | nginx 뒤에서 blue 와 green 을 번갈아 띄운다 |
 | Terraform 위치 | `envs/prod/` (모듈은 `modules/`) | `dev/` |
 
 ## 동작 흐름

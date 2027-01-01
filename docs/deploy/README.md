@@ -127,11 +127,11 @@ Codex 비용이 치솟거나 생성이 장애이거나 모델이 이상한 결�
 sudo docker exec lunchcatch printenv POSTER_GENERATION_ENABLED
 ```
 
-개발 서버는 컨테이너 이름이 `lunchcatch-blue` 와 `lunchcatch-green` 이고 요청을 받는 쪽은 Caddy 가 정한다. 활성 슬롯은 서버의 `/opt/lunchcatch-dev/caddy-upstream/active` 한 줄(`to app-blue:8080` 꼴, `dev/templates/refresh.sh.tftpl` 의 `active_app`)에서 읽는다. 컨테이너 이름은 `app-blue` 가 `lunchcatch-blue` 에 대응한다(`dev/templates/compose.yaml.tftpl` 의 `container_name`).
+개발 서버는 컨테이너 이름이 `lunchcatch-blue` 와 `lunchcatch-green` 이고 요청을 받는 쪽은 nginx 가 정한다. 활성 슬롯은 서버의 `/opt/lunchcatch-dev/nginx-upstream/active` 한 줄(`set $app_upstream app-blue;` 꼴, `dev/templates/refresh.sh.tftpl` 의 `active_app`)에서 읽는다. 컨테이너 이름은 `app-blue` 가 `lunchcatch-blue` 에 대응한다(`dev/templates/compose.yaml.tftpl` 의 `container_name`).
 
 ```bash
 # 개발 서버에서. 활성 슬롯의 컨테이너로 확인한다
-slot=$(sed -n 's/^to app-\([a-z]*\):8080$/\1/p' /opt/lunchcatch-dev/caddy-upstream/active)
+slot=$(sed -n 's/^set \$app_upstream app-\([a-z]*\);$/\1/p' /opt/lunchcatch-dev/nginx-upstream/active)
 sudo docker exec "lunchcatch-$slot" printenv POSTER_GENERATION_ENABLED
 ```
 
