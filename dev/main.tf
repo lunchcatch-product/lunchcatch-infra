@@ -364,6 +364,16 @@ resource "aws_instance" "dev" {
    */
   lifecycle {
     ignore_changes = [ami, user_data_base64]
+
+    /*
+     * EC2 는 user-data 를 16KB(16384 바이트)까지 받고, base64 로는 21848 자다.
+     * gzip 으로 줄여도 2027-01 기준 약 15.2KB 라 여유가 1KB 남짓이다.
+     * 넘기면 서버를 만들 때 AWS 가 거절하므로 plan 에서 먼저 멈춘다.
+     */
+    precondition {
+      condition     = length(base64gzip(local.user_data)) <= 21848
+      error_message = "개발 서버 user-data 가 gzip 뒤에도 16KB 를 넘는다. refresh 나 compose 템플릿의 주석과 내용을 줄이거나 설정을 저장소(dev/nginx 처럼)로 옮긴다."
+    }
   }
 }
 

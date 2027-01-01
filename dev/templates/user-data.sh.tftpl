@@ -22,15 +22,25 @@ chmod 755 /usr/local/bin/${project}-dev-refresh
 
 # 인증서 갱신 타이머다.
 # certbot 권장대로 하루 두 번 돌고, 만료 30일 전부터만 실제로 갱신한다.
-# 서버가 꺼져 있던 동안 놓친 회차는 켜질 때 한 번 돈다(Persistent)
+# 서버가 꺼져 있던 동안 놓친 회차는 켜질 때 한 번 돈다(Persistent).
+# 실패하면 OnFailure 가 알림 유닛을 돌려 Slack 에 알린다 (#51)
 cat > /etc/systemd/system/${project}-dev-certs.service <<'UNIT'
 [Unit]
 Description=renew dev TLS certificate
 After=docker.service
+OnFailure=${project}-dev-certs-alert.service
 
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/${project}-dev-refresh certs
+UNIT
+cat > /etc/systemd/system/${project}-dev-certs-alert.service <<'UNIT'
+[Unit]
+Description=notify dev TLS certificate renewal failure
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/${project}-dev-refresh certs-alert
 UNIT
 cat > /etc/systemd/system/${project}-dev-certs.timer <<'UNIT'
 [Unit]
