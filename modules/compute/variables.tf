@@ -250,21 +250,21 @@ variable "github_org" {
   description = "GitHub 조직. OIDC 신뢰 조건과 저장소 clone 경로에 쓴다"
   type        = string
   nullable    = false
-  default     = "lunch-catch"
+  default     = "lunchcatch-product"
 }
 
 variable "github_backend_repo" {
   description = "배포를 트리거하는 저장소. 이 저장소의 main 브랜치만 배포 역할을 맡을 수 있다"
   type        = string
   nullable    = false
-  default     = "lc-backend"
+  default     = "lunchcatch-backend"
 }
 
 variable "github_infra_repo" {
   description = "terraform plan 을 돌리는 저장소"
   type        = string
   nullable    = false
-  default     = "lc-infra"
+  default     = "lunchcatch-infra"
 }
 
 /*
@@ -369,7 +369,7 @@ variable "kakao_redirect_uri" {
  * ECR 주소가 아니면 ECR 로그인과 pull 권한을 만들지 않는다. 공개 패키지는 로그인 없이 받는다.
  */
 variable "app_image_repository" {
-  description = "앱 이미지 저장소 주소. 예: ghcr.io/lunch-catch/lc-backend"
+  description = "앱 이미지 저장소 주소. 예: ghcr.io/lunchcatch-product/lunchcatch-backend"
   type        = string
   nullable    = false
   default     = ""
