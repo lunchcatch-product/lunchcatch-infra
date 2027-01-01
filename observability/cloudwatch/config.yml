@@ -5,7 +5,7 @@ region: ap-northeast-2
 period_seconds: 60
 range_seconds: 300
 # 기본 delay_seconds(600초)는 10분보다 오래된 값만 가져와 대시보드가 10분 늦는다.
-# ALB 지표는 1 ~ 2분 안에 CloudWatch 에 모여 ALB 에만 120초를 준다. 5분 단위인 RDS, ElastiCache, EC2 크레딧은 그대로 둔다
+# ALB, RDS, ElastiCache 지표는 1분 단위로 1 ~ 2분 안에 CloudWatch 에 모여 120초를 주고 원래 시각으로 남긴다(lc-infra #53). 5분 단위인 EC2 크레딧만 그대로 둔다
 
 metrics:
   - aws_namespace: AWS/ApplicationELB
@@ -97,16 +97,16 @@ metrics:
     aws_metric_name: FreeableMemory
     aws_dimensions: [DBInstanceIdentifier]
     aws_statistics: [Average]
-    # 경보가 보는 지표라 스크레이프 시각으로 남긴다. 원본 시각은 10분 전이라 경보의 순간 조회에 걸리지 않는다(아래 EC2 크레딧과 같다, lc-infra #171)
-    set_timestamp: false
+    # 원래 시각으로 남긴다. 120초 늦게 긁어도 가장 최근 점이 5분 안에 있어 경보의 순간 조회에 걸린다(lc-infra #53)
+    delay_seconds: 120
 
   # 저장 공간 자동 확장을 켜지 않아(modules/data/rds.tf) 차기 전에 알아야 한다. 경보 RdsStorageLow 가 본다(lc-infra #171)
   - aws_namespace: AWS/RDS
     aws_metric_name: FreeStorageSpace
     aws_dimensions: [DBInstanceIdentifier]
     aws_statistics: [Average]
-    # 경보가 보는 지표라 스크레이프 시각으로 남긴다. 원본 시각은 10분 전이라 경보의 순간 조회에 걸리지 않는다(아래 EC2 크레딧과 같다, lc-infra #171)
-    set_timestamp: false
+    # 원래 시각으로 남긴다. 120초 늦게 긁어도 가장 최근 점이 5분 안에 있어 경보의 순간 조회에 걸린다(lc-infra #53)
+    delay_seconds: 120
 
   # DB 가 느린지를 앱의 커넥션 대기로 짐작하지 않고 DB 쪽에서 본다(lc-infra #171). AWS 권장 경보의 대상이다.
   # DBLoad 는 Performance Insights 를 켜야 나와 넣지 않는다
@@ -114,16 +114,16 @@ metrics:
     aws_metric_name: CPUUtilization
     aws_dimensions: [DBInstanceIdentifier]
     aws_statistics: [Average]
-    # 경보 RdsCpuHigh 가 보는 지표라 스크레이프 시각으로 남긴다. 원본 시각은 10분 전이라 경보의 순간 조회에 걸리지 않는다(아래 EC2 크레딧과 같다, lc-infra #339)
-    set_timestamp: false
+    # 원래 시각으로 남긴다. 120초 늦게 긁어도 가장 최근 점이 5분 안에 있어 경보의 순간 조회에 걸린다(lc-infra #53)
+    delay_seconds: 120
 
   # Valkey 는 명령을 한 스레드로 돌려 노드 CPU 보다 엔진 CPU 가 먼저 찬다(lc-infra #171). 경보 CacheEngineCpuHigh 가 본다
   - aws_namespace: AWS/ElastiCache
     aws_metric_name: EngineCPUUtilization
     aws_dimensions: [CacheClusterId]
     aws_statistics: [Average]
-    # 경보가 보는 지표라 스크레이프 시각으로 남긴다. 원본 시각은 10분 전이라 경보의 순간 조회에 걸리지 않는다(아래 EC2 크레딧과 같다, lc-infra #171)
-    set_timestamp: false
+    # 원래 시각으로 남긴다. 120초 늦게 긁어도 가장 최근 점이 5분 안에 있어 경보의 순간 조회에 걸린다(lc-infra #53)
+    delay_seconds: 120
 
   # EC2 크레딧은 이 경로로만 나온다. node_exporter 는 호스트 안에서 보는 것이라 하이퍼바이저가 관리하는 크레딧을 알지 못한다.
   # 잔량은 모으지 않는다(#299). 대시보드만 썼고, 부하 시험 점검은 CloudWatch 를 직접 묻는다. 경보는 아래 초과분 둘을 본다.

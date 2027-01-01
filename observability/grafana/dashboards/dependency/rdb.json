@@ -1,7 +1,7 @@
 {
   "uid": "lc-rdb",
   "title": "1. RDB",
-  "description": "관계형 DB(RDS 의 MySQL)다. 첫 행에서 CPU 와 연결이 찼는지, 느린 쿼리가 늘었는지 본다. 익스포터(mysqld_exporter)가 보는 것과 CloudWatch 가 보는 것이 섞여 있고, CloudWatch 값은 10분 남짓 늦다",
+  "description": "관계형 DB(RDS 의 MySQL)다. 첫 행에서 CPU 와 연결이 찼는지, 느린 쿼리가 늘었는지 본다. 익스포터(mysqld_exporter)가 보는 것과 CloudWatch 가 보는 것이 섞여 있고, CloudWatch 값은 2 ~ 3분 늦게 들어와 오른쪽 끝이 비어 보인다",
   "tags": [
     "lunchcatch",
     "의존 시스템"
@@ -160,7 +160,7 @@
     {
       "type": "timeseries",
       "title": "RDS CPU 사용률",
-      "description": "RDS 의 CPU 사용률이다. 붉은 선은 90% 다. 10분 남짓 늦다. 경보: RdsCpuHigh",
+      "description": "RDS 의 CPU 사용률이다. 붉은 선은 90% 다. 2 ~ 3분 늦게 들어온다. 경보: RdsCpuHigh",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -600,7 +600,7 @@
     {
       "type": "timeseries",
       "title": "RDS 여유 메모리",
-      "description": "붉은 선 64MiB 아래로 15분 넘게 머물면 경보가 울린다. 10분 남짓 늦다. 경보: RdsFreeableMemoryLow",
+      "description": "붉은 선 64MiB 아래로 15분 넘게 머물면 경보가 울린다. 2 ~ 3분 늦게 들어온다. 경보: RdsFreeableMemoryLow",
       "gridPos": {
         "x": 0,
         "y": 19,
@@ -670,7 +670,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "다 차면 쓰기가 멈춘다. 붉은 선은 2GiB 다. 10분 남짓 늦다. 경보: RdsStorageLow",
+      "description": "다 차면 쓰기가 멈춘다. 붉은 선은 2GiB 다. 2 ~ 3분 늦게 들어온다. 경보: RdsStorageLow",
       "fieldConfig": {
         "defaults": {
           "unit": "bytes",
