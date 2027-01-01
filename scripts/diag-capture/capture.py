@@ -858,7 +858,7 @@ def capture_log_links(page, api, args, out):
     찍는 대시보드의 Explore Loki 링크를 따라가 질의마다 회차 구간의 로그를 글과 화면으로 남긴다(#57).
     글(logs/NN-*.txt)에는 상한까지 모든 줄을 남기고, 화면(logs/NN-*.png)은 첫 화면만 찍는다.
     로그는 수천 줄이 될 수 있어 트레이스의 로그처럼 끝까지 이으면 그림이 너무 길어진다. 줄이 없는 질의는 화면을 찍지 않는다.
-    하나가 실패해도 나머지는 남긴다. 실패한 것은 그 글 파일에 까닭을 적는다
+    하나가 실패해도 나머지는 남긴다. 로그를 받지 못한 것은 그 글 파일에 까닭을 적고, 화면만 실패한 것은 글을 그대로 두고 목록에 표시한다
     """
     chosen, skipped = loglinks.select(api, args.log_dash, args.frm, args.to)
     (out / "logs").mkdir(parents=True, exist_ok=True)
@@ -869,10 +869,6 @@ def capture_log_links(page, api, args, out):
             lines = loglinks.loki_lines(api, c["expr"], args.frm, args.to)
             c["lines"] = len(lines)
             loglinks.write_text(text, c, lines)
-            if lines:
-                open_logs(page, args.grafana, c["expr"], args.frm, args.to)
-                page.screenshot(path=str(shot))
-            print(f"{c['file']}  로그 {len(lines)} 줄", flush=True)
         except Exception as e:
             reason = str(e).splitlines()[0][:300] if str(e) else type(e).__name__
             c["lines"] = "실패"
@@ -880,6 +876,18 @@ def capture_log_links(page, api, args, out):
             shot.unlink(missing_ok=True)
             failed += 1
             print(f"{c['file']}  실패: {reason}", flush=True)
+            continue
+        # 화면이 실패해도 이미 남긴 글은 덮어쓰지 않는다. 목록의 줄 수 칸에 화면 실패만 덧붙인다
+        if lines:
+            try:
+                open_logs(page, args.grafana, c["expr"], args.frm, args.to)
+                page.screenshot(path=str(shot))
+            except Exception as e:
+                reason = str(e).splitlines()[0][:300] if str(e) else type(e).__name__
+                c["lines"] = f"{len(lines)} (화면 실패)"
+                shot.unlink(missing_ok=True)
+                print(f"{c['file']}  화면 실패: {reason}", flush=True)
+        print(f"{c['file']}  로그 {len(lines)} 줄", flush=True)
     loglinks.write_list(out / "logs.txt", chosen, skipped)
     print(f"logs.txt  질의 {len(chosen)} 개, 실패 {failed} 개" + (f", 따라가지 않은 링크 {len(skipped)} 개" if skipped else ""), flush=True)
     if chosen and failed == len(chosen):
